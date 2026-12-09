@@ -36,7 +36,7 @@ struct SimulatedCallView: View {
                 VStack(spacing: width * 0.007) {
                     callStatus
                         .font(.system(size: width * 0.049 * typeScale, weight: .semibold))
-                        .foregroundStyle(.white.opacity(phase == .ringing ? 0.58 : 0.95))
+                        .foregroundStyle(.white.opacity(phase == .ended ? 0.95 : 0.58))
                     Text(caller)
                         .font(.system(size: width * 0.080 * typeScale, weight: .bold))
                         .lineLimit(2)
@@ -45,7 +45,7 @@ struct SimulatedCallView: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 .padding(.horizontal, width * 0.06)
-                .padding(.top, size.height * (landscape ? 0.055 : 0.110))
+                .padding(.top, size.height * (landscape ? 0.055 : (phase == .ringing ? 0.110 : 0.125)))
 
                 if phase == .ringing {
                     HStack(alignment: .top, spacing: 0) {
@@ -62,15 +62,7 @@ struct SimulatedCallView: View {
                     answerSlider(width: sliderWidth, height: width * 0.216)
                         .position(x: size.width / 2, y: sliderCenterY)
                 } else if case .connected = phase {
-                    HStack(spacing: max(8, width * 0.035)) {
-                        callControl(muted ? "Unmute" : "Mute", icon: muted ? "mic.slash.fill" : "mic.fill",
-                                    diameter: width * 0.158, selected: muted) { muted.toggle() }
-                        callControl("Speaker", icon: "speaker.wave.2.fill", diameter: width * 0.158,
-                                    selected: speakerEnabled) { speakerEnabled.toggle() }
-                        callControl("End", icon: "phone.down.fill", diameter: width * 0.158,
-                                    endsCall: true) { phase = .ended }
-                    }
-                    .position(x: size.width / 2, y: size.height * (landscape ? 0.70 : 0.79))
+                    connectedControls(width: width, height: size.height, landscape: landscape)
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -122,23 +114,39 @@ struct SimulatedCallView: View {
         }
     }
 
-    private func callControl(_ title: String, icon: String, diameter: CGFloat,
-                             selected: Bool = false, endsCall: Bool = false,
-                             action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: diameter * 0.38, weight: .medium))
-                    .foregroundStyle(selected ? Color.black : .white)
-                    .frame(width: diameter, height: diameter)
-                    .background(endsCall ? Color.red : (selected ? Color.white : Color.white.opacity(0.18)), in: Circle())
-                Text(title).font(.footnote)
-            }
-            .frame(minWidth: 44, minHeight: 44)
+    private func connectedControls(width: CGFloat, height: CGFloat, landscape: Bool) -> some View {
+        let diameter = max(44, min(width * 0.20, height * (landscape ? 0.15 : 0.12)))
+        let column = width * 0.30
+        let rowDistance = height * (landscape ? 0.28 : 0.146)
+        let bottomPadding = height * (landscape ? 0.085 : 0.064)
+        let labelSize = min(20, max(12, width * 0.034) * typeScale)
+        let labelGap = max(4, diameter * 0.07)
+        let rowSpacing = max(5, rowDistance - diameter - labelGap - labelSize * 1.2)
+
+        func control(_ title: String, _ icon: String, selected: Bool = false, endsCall: Bool = false,
+                     action: (() -> Void)? = nil) -> some View {
+            ConnectedControl(title: title, icon: icon, diameter: diameter, labelSize: labelSize,
+                             labelGap: labelGap, selected: selected, endsCall: endsCall, action: action)
+                .frame(width: column)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+
+        return VStack(spacing: rowSpacing) {
+            HStack(alignment: .top, spacing: 0) {
+                control("Speaker", "speaker.wave.2.fill",
+                            selected: speakerEnabled) { speakerEnabled.toggle() }
+                control("FaceTime", "video.fill")
+                control("Mute", "mic.slash.fill",
+                            selected: muted) { muted.toggle() }
+            }
+            HStack(alignment: .top, spacing: 0) {
+                control("More", "ellipsis")
+                control("End", "phone.down.fill",
+                            endsCall: true) { phase = .ended }
+                control("Keypad", "circle.grid.3x3.fill")
+            }
+        }
+        .padding(.bottom, bottomPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     private func answerSlider(width: CGFloat, height: CGFloat) -> some View {
@@ -199,6 +207,71 @@ struct SimulatedCallView: View {
             progress = 1
             phase = .connected(Date())
         }
+    }
+}
+
+private struct ConnectedControl: View {
+    let title: String
+    let icon: String
+    let diameter: CGFloat
+    let labelSize: CGFloat
+    let labelGap: CGFloat
+    let selected: Bool
+    let endsCall: Bool
+    let action: (() -> Void)?
+
+    var body: some View {
+        if let action {
+            Button(action: action) { label }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+        } else {
+            label.accessibilityElement(children: .ignore).accessibilityLabel(title)
+        }
+    }
+
+    private var label: some View {
+        VStack(spacing: labelGap) {
+            Image(systemName: icon)
+                .font(.system(size: diameter * 0.32, weight: .semibold))
+                .foregroundStyle(selected ? Color.black : .white)
+                .frame(width: diameter, height: diameter)
+                .modifier(CallControlGlass(tint: endsCall ? .red : (selected ? .white : nil),
+                                           interactive: action != nil))
+            Text(title)
+                .font(.system(size: labelSize))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+private struct CallControlGlass: ViewModifier {
+    let tint: Color?
+    let interactive: Bool
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(tint).interactive(interactive), in: Circle())
+        } else {
+            fallback(content)
+        }
+        #else
+        fallback(content)
+        #endif
+    }
+
+    private func fallback(_ content: Content) -> some View {
+        content
+            .background(tint ?? .clear, in: Circle())
+            .background(.thinMaterial, in: Circle())
+            .overlay {
+                Circle().strokeBorder(CallGlass.edge, lineWidth: 0.75)
+                    .allowsHitTesting(false)
+            }
     }
 }
 
