@@ -7,21 +7,34 @@ struct EffectCalculator {
     private var finished = false
     private var failed = false
     private var startsWithTypedNumber = true
-    private var finishedExpression = ""
+    private(set) var completedExpression: String?
     private var repeatOperation: (symbol: String, value: String)?
     private(set) var captured: [String] = []
 
     var display: String { failed ? "Error" : entry ?? numbers.last ?? "0" }
     var pendingOperator: String? { entry == nil ? operators.last : nil }
-    var expression: String {
-        if finished { return finishedExpression }
-        var tokens: [String] = []
-        for (number, symbol) in zip(numbers, operators) {
-            tokens.append(number)
-            tokens.append(symbol)
+    var displayLine: String {
+        guard !operators.isEmpty else { return Self.grouped(display) }
+        return Self.expression(numbers, operators) + (entry.map(Self.grouped) ?? "")
+    }
+
+    private static func expression(_ values: [String], _ operations: [String]) -> String {
+        values.enumerated().map { index, value in
+            grouped(value) + (index < operations.count ? operations[index] : "")
+        }.joined()
+    }
+
+    private static func grouped(_ raw: String) -> String {
+        let unsigned = raw.hasPrefix("-") ? String(raw.dropFirst()) : raw
+        let parts = unsigned.split(separator: ".", omittingEmptySubsequences: false)
+        guard let first = parts.first, parts.count <= 2, first.allSatisfy(\.isNumber) else { return raw }
+        var grouped = ""
+        for (index, digit) in first.enumerated() {
+            if index > 0 && (first.count - index).isMultiple(of: 3) { grouped.append(",") }
+            grouped.append(digit)
         }
-        if let entry { tokens.append(entry) }
-        return tokens.joined(separator: " ")
+        if parts.count == 2 { grouped += "." + String(parts[1]) }
+        return raw.hasPrefix("-") ? "−" + grouped : grouped
     }
 
     mutating func press(_ key: String, force: String? = nil) {
@@ -102,7 +115,7 @@ struct EffectCalculator {
         if finished {
             guard let op = repeatOperation else { return }
             guard let value = Self.total([display, op.value], [op.symbol]).flatMap(Self.string) else { showError(); return }
-            finishedExpression = [display, op.symbol, op.value].joined(separator: " ")
+            completedExpression = Self.expression([display, op.value], [op.symbol])
             entry = value
             return
         }
@@ -113,9 +126,7 @@ struct EffectCalculator {
         guard !values.isEmpty else { return }
         guard let actual = Self.total(values, operations).flatMap(Self.string) else { showError(); return }
         captured = addends(values, operations)
-        finishedExpression = values.enumerated().map { index, value in
-            index < operations.count ? value + " " + operations[index] : value
-        }.joined(separator: " ")
+        completedExpression = Self.expression(values, operations)
         if let symbol = operations.last, let value = values.last { repeatOperation = (symbol, value) }
         if captured.count == 3, let force, Self.decimal(force) != nil {
             entry = force

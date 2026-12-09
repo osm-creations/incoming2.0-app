@@ -83,13 +83,17 @@ struct IncomingNotesView: View {
     let showsSystemShare: Bool
     let usesPlainPresentation: Bool
 
-    @State private var noteText: String
+    @State private var localText: String
+    private let externalText: Binding<String>?
+    private var editableText: Binding<String> { externalText ?? $localText }
+    private var noteText: String { editableText.wrappedValue }
     @State private var openedAt = Date()
     @State private var showsInjectSetup = false
     @StateObject private var editor = NoteEditorController()
 
     init(
         initialText: String,
+        externalText: Binding<String>? = nil,
         showsSave: Bool = false,
         onBack: (() -> Void)? = nil,
         onSave: ((String) -> Void)? = nil,
@@ -109,7 +113,8 @@ struct IncomingNotesView: View {
         self.isFetchingCallerName = isFetchingCallerName
         self.showsSystemShare = showsSystemShare
         self.usesPlainPresentation = usesPlainPresentation
-        _noteText = State(initialValue: initialText)
+        self.externalText = externalText
+        _localText = State(initialValue: initialText)
     }
 
     var body: some View {
@@ -137,7 +142,7 @@ struct IncomingNotesView: View {
                 .padding(.top, 9)
 
             IncomingNoteTextView(
-                text: $noteText, editor: editor,
+                text: editableText, editor: editor,
                 onDoubleTap: onDoubleTap
             )
             .padding(.horizontal, 28)
@@ -198,7 +203,7 @@ struct IncomingNotesView: View {
                 }
             }
             IncomingNoteTextView(
-                text: $noteText, editor: editor,
+                text: editableText, editor: editor,
                 onDoubleTap: onDoubleTap,
                 isPlain: true
             )
@@ -537,6 +542,10 @@ private struct IncomingNoteTextView: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
+            // A bound editor may normalize pasted text to the backend's length limit.
+            if textView.markedTextRange == nil && textView.text != parent.text {
+                textView.text = parent.text
+            }
             parent.editor.canUndo = textView.undoManager?.canUndo ?? false
             styleNote(textView)
         }

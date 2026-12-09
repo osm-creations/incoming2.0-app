@@ -37,6 +37,24 @@ enum EffectCalculatorChecks {
             calculator.press("AC")
             precondition(calculator.display == "0" && calculator.captured.isEmpty)
         }
+        let displayCases: [(String, String, String?)] = [
+            ("123+", "123+", nil),
+            ("123+456+456", "123+456+456", nil),
+            ("123+456+456=", "9,876", "123+456+456"),
+            ("123+456+456=7", "7", nil),
+            ("123+456+456=+7", "9,876+7", nil),
+            ("12+×3", "12×3", nil),
+            ("1234+5.", "1,234+5.", nil),
+            ("5+6==", "17", "11+6"),
+            ("1÷0=", "Error", nil)
+        ]
+        for (keys, primary, secondary) in displayCases {
+            var calculator = EffectCalculator()
+            for key in keys { calculator.press(String(key), force: "9876") }
+            precondition(calculator.displayLine == primary, "Incorrect main line for \(keys)")
+            precondition(calculator.completedExpression == secondary, "Incorrect upper line for \(keys)")
+        }
+        print("Passed \(displayCases.count) calculator display scenarios.")
         print("Passed \(cases.count) calculator scenarios.")
     }
 }

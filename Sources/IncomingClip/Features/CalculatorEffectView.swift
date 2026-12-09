@@ -52,19 +52,20 @@ struct CalculatorEffectView: View {
                 .padding(.horizontal, 4)
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 2) {
-                    if !calculator.expression.isEmpty && calculator.expression != calculator.display {
-                        Text(verbatim: calculator.expression.replacingOccurrences(of: " ", with: ""))
+                    if let expression = calculator.completedExpression {
+                        Text(verbatim: expression)
                             .font(.system(size: min(30, side * 0.36)))
                             .foregroundStyle(Color(white: 0.56))
                             .lineLimit(1)
                             .truncationMode(.head)
                     }
-                    Text(verbatim: groupedDisplay)
+                    Text(verbatim: calculator.displayLine)
                         .font(.system(size: min(86, side * 0.79), weight: .regular))
                         .minimumScaleFactor(0.24)
                         .allowsTightening(true)
                         .lineLimit(1)
-                        .accessibilityLabel("Result " + calculator.display)
+                        .truncationMode(.head)
+                        .accessibilityLabel(calculator.displayLine)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.bottom, gap)
@@ -141,20 +142,6 @@ struct CalculatorEffectView: View {
         .overlay { Circle().strokeBorder(.white.opacity(0.08)) }
     }
 
-    private var groupedDisplay: String {
-        let raw = calculator.display
-        let unsigned = raw.hasPrefix("-") ? String(raw.dropFirst()) : raw
-        let parts = unsigned.split(separator: ".", omittingEmptySubsequences: false)
-        guard let first = parts.first, parts.count <= 2, first.allSatisfy(\.isNumber) else { return raw }
-        var grouped = ""
-        for (index, digit) in first.enumerated() {
-            if index > 0 && (first.count - index).isMultiple(of: 3) { grouped.append(",") }
-            grouped.append(digit)
-        }
-        if parts.count == 2 { grouped += "." + String(parts[1]) }
-        return raw.hasPrefix("-") ? "−" + grouped : grouped
-    }
-
     private func keyButton(_ key: String, side: CGFloat) -> some View {
         let isOperator = ["÷", "×", "−", "+", "="].contains(key)
         let isFunction = ["AC", "⌫", "%"].contains(key)
@@ -200,13 +187,12 @@ struct CalculatorEffectView: View {
 
     private func apply(_ key: String) {
         let operands = calculator.captured
-        let previousExpression = calculator.expression
         calculator.press(key, force: forceValue)
         if operands != calculator.captured {
             onCapture(calculator.captured)
         }
-        if key == "=", !previousExpression.isEmpty, calculator.display != "Error" {
-            let entry = HistoryEntry(expression: previousExpression, result: calculator.display)
+        if key == "=", let expression = calculator.completedExpression {
+            let entry = HistoryEntry(expression: expression, result: calculator.displayLine)
             history.insert(entry, at: 0)
             if history.count > 50 { history.removeLast() }
         }
