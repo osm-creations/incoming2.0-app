@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class ClipCoordinator: ObservableObject {
     enum State {
+        case effect(EffectInvocation)
         case awaitingInvocation
         case loading
         case notes(text: String, session: ClipSession)
@@ -35,6 +36,10 @@ final class ClipCoordinator: ObservableObject {
         usesLegacyNoteName = false
         hasInjectUserId = false
         usesPlainPresentation = false
+        if let effect = EffectInvocation(url: url) {
+            state = .effect(effect)
+            return
+        }
         guard let invocation = ClipInvocation(url: url) else {
             state = .error("This Incoming experience link is invalid.")
             return

@@ -10,7 +10,15 @@ struct SimulatedCallView: View {
     @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
     @StateObject private var effects = CallEffectsController()
     @State private var progress: CGFloat = 0
-    @State private var answered = false
+    private enum Phase: Equatable {
+        case ringing
+        case connected(Date)
+        case ended
+    }
+
+    @State private var phase: Phase = .ringing
+    @State private var muted = false
+    @State private var speakerEnabled = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -26,9 +34,9 @@ struct SimulatedCallView: View {
                 CallBackdrop()
 
                 VStack(spacing: width * 0.007) {
-                    Text(answered ? "Call Failed" : "mobile")
+                    callStatus
                         .font(.system(size: width * 0.049 * typeScale, weight: .semibold))
-                        .foregroundStyle(.white.opacity(answered ? 0.95 : 0.58))
+                        .foregroundStyle(.white.opacity(phase == .ringing ? 0.58 : 0.95))
                     Text(caller)
                         .font(.system(size: width * 0.080 * typeScale, weight: .bold))
                         .lineLimit(2)
@@ -39,23 +47,31 @@ struct SimulatedCallView: View {
                 .padding(.horizontal, width * 0.06)
                 .padding(.top, size.height * (landscape ? 0.055 : 0.110))
 
-                HStack(alignment: .top, spacing: 0) {
-                    CallUtilityLabel(title: "Message", icon: "message.fill", diameter: utilityDiameter)
-                        .frame(width: width * 0.28)
-                    Spacer(minLength: 0)
-                    CallUtilityLabel(title: "Remind Me", icon: "alarm.fill", diameter: utilityDiameter)
-                        .frame(width: width * 0.28)
-                }
-                .frame(width: width * 0.90)
-                .padding(.top, utilityCenterY - utilityDiameter / 2)
-                .opacity(answered ? 0 : 1)
-                .accessibilityHidden(true)
+                if phase == .ringing {
+                    HStack(alignment: .top, spacing: 0) {
+                        CallUtilityLabel(title: "Message", icon: "message.fill", diameter: utilityDiameter)
+                            .frame(width: width * 0.28)
+                        Spacer(minLength: 0)
+                        CallUtilityLabel(title: "Remind Me", icon: "alarm.fill", diameter: utilityDiameter)
+                            .frame(width: width * 0.28)
+                    }
+                    .frame(width: width * 0.90)
+                    .padding(.top, utilityCenterY - utilityDiameter / 2)
+                    .accessibilityHidden(true)
 
-                answerSlider(width: sliderWidth, height: width * 0.216)
-                    .position(x: size.width / 2, y: sliderCenterY)
-                    .opacity(answered ? 0 : 1)
-                    .disabled(answered)
-                    .accessibilityHidden(answered)
+                    answerSlider(width: sliderWidth, height: width * 0.216)
+                        .position(x: size.width / 2, y: sliderCenterY)
+                } else if case .connected = phase {
+                    HStack(spacing: max(8, width * 0.035)) {
+                        callControl(muted ? "Unmute" : "Mute", icon: muted ? "mic.slash.fill" : "mic.fill",
+                                    diameter: width * 0.158, selected: muted) { muted.toggle() }
+                        callControl("Speaker", icon: "speaker.wave.2.fill", diameter: width * 0.158,
+                                    selected: speakerEnabled) { speakerEnabled.toggle() }
+                        callControl("End", icon: "phone.down.fill", diameter: width * 0.158,
+                                    endsCall: true) { phase = .ended }
+                    }
+                    .position(x: size.width / 2, y: size.height * (landscape ? 0.70 : 0.79))
+                }
             }
             .frame(width: size.width, height: size.height)
         }
@@ -64,21 +80,65 @@ struct SimulatedCallView: View {
         .statusBarHidden(false)
         .persistentSystemOverlays(.visible)
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active && !answered {
+            if phase == .active && self.phase == .ringing {
                 effects.start()
             } else {
                 effects.stop()
             }
         }
         .onDisappear { effects.stop() }
-        .task(id: answered) {
-            guard answered else { return }
+        .task(id: phase) {
             do {
-                try await Task.sleep(for: .milliseconds(1250))
-                try Task.checkCancellation()
-                onEnd()
-            } catch { /* The performance was dismissed. */ }
+                switch phase {
+                case .ringing:
+                    break
+                case .connected:
+                    try await Task.sleep(for: .seconds(3))
+                    try Task.checkCancellation()
+                    phase = .ended
+                case .ended:
+                    try await Task.sleep(for: .milliseconds(1250))
+                    try Task.checkCancellation()
+                    onEnd()
+                }
+            } catch { /* The call changed phase or left the screen. */ }
         }
+    }
+
+    @ViewBuilder
+    private var callStatus: some View {
+        switch phase {
+        case .ringing:
+            Text("mobile")
+        case .connected(let start):
+            TimelineView(.periodic(from: start, by: 1)) { context in
+                let seconds = max(0, Int(context.date.timeIntervalSince(start)))
+                Text(verbatim: String(format: "%02d:%02d", seconds / 60, seconds % 60))
+                    .monospacedDigit()
+                    .accessibilityLabel("Call in progress")
+            }
+        case .ended:
+            Text("Call Ended")
+        }
+    }
+
+    private func callControl(_ title: String, icon: String, diameter: CGFloat,
+                             selected: Bool = false, endsCall: Bool = false,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: diameter * 0.38, weight: .medium))
+                    .foregroundStyle(selected ? Color.black : .white)
+                    .frame(width: diameter, height: diameter)
+                    .background(endsCall ? Color.red : (selected ? Color.white : Color.white.opacity(0.18)), in: Circle())
+                Text(title).font(.footnote)
+            }
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func answerSlider(width: CGFloat, height: CGFloat) -> some View {
@@ -92,7 +152,7 @@ struct SimulatedCallView: View {
                 .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
 
             SlidePrompt(size: height * 0.253 * typeScale,
-                        animate: !reduceMotion && !answered && scenePhase == .active)
+                        animate: !reduceMotion && phase == .ringing && scenePhase == .active)
                 .padding(.leading, knob + inset)
                 .padding(.trailing, inset * 2.7)
                 .frame(maxWidth: .infinity)
@@ -110,7 +170,7 @@ struct SimulatedCallView: View {
                 .gesture(
                     DragGesture(minimumDistance: 2, coordinateSpace: .global)
                         .onChanged { drag in
-                            guard !answered else { return }
+                            guard phase == .ringing else { return }
                             progress = min(1, max(0, drag.translation.width / travel))
                         }
                         .onEnded { drag in
@@ -133,11 +193,11 @@ struct SimulatedCallView: View {
     }
 
     private func answer() {
-        guard !answered else { return }
+        guard phase == .ringing else { return }
         effects.stop()
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.24)) {
             progress = 1
-            answered = true
+            phase = .connected(Date())
         }
     }
 }

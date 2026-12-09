@@ -6,6 +6,9 @@ struct ClipRootView: View {
     var body: some View {
         Group {
             switch coordinator.state {
+            case .effect(let invocation):
+                ClipEffectHost(invocation: invocation).id(invocation.id)
+
             case .awaitingInvocation:
                 LaunchPlaceholderView()
 
@@ -66,6 +69,7 @@ struct ClipRootView: View {
 
     private var stateKey: String {
         switch coordinator.state {
+        case .effect(let invocation): return invocation.id
         case .awaitingInvocation: return "waiting"
         case .loading: return "loading"
         case .notes: return "notes"

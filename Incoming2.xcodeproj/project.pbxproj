@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0048ABC19575A96A3E8568A7 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6613C4C69099BBCA4870C484 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift */; };
+		B067468188E48FC30ADC68E4 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D975C15E54577C512CF9C648 /* Sources/IncomingClip/Features/CalculatorEffectView.swift */; };
+		23E203499E532A67A6BE20F9 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D975C15E54577C512CF9C648 /* Sources/IncomingClip/Features/CalculatorEffectView.swift */; };
+		8DACD62F819A9A0DE1A005CA /* Sources/IncomingClip/Features/ClipEffectHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C97648110F73FEA39BC7FCC /* Sources/IncomingClip/Features/ClipEffectHost.swift */; };
+		05C668845FE41C578718ED0B /* Sources/IncomingClip/Features/ClipEffectHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C97648110F73FEA39BC7FCC /* Sources/IncomingClip/Features/ClipEffectHost.swift */; };
+		6C314F5BAA415C606DA8B0D3 /* Sources/IncomingClip/Features/EffectCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B05345C8DB9344B9B25EA9 /* Sources/IncomingClip/Features/EffectCalculator.swift */; };
+		1520F38986F83C0A272A36F8 /* Sources/IncomingClip/Features/EffectCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B05345C8DB9344B9B25EA9 /* Sources/IncomingClip/Features/EffectCalculator.swift */; };
+		8BFA35228B8FF0B251D8BFD6 /* Sources/IncomingClip/Features/NotePeekEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD426F11F4CE9A0C894895F1 /* Sources/IncomingClip/Features/NotePeekEffectView.swift */; };
+		C90CA97F9FBB96F8BCDE221B /* Sources/IncomingClip/Features/NotePeekEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD426F11F4CE9A0C894895F1 /* Sources/IncomingClip/Features/NotePeekEffectView.swift */; };
 		033E955B4198B5B0EA6B21BE /* Sources/Shared/Models/PerformanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E822E79C18CDA1E9984FAB9E /* Sources/Shared/Models/PerformanceModels.swift */; };
 		04EE84C41790BA93BC8CD65F /* Sources/IncomingClip/App/ClipInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE9DF785D7B44C17E6FCCDB /* Sources/IncomingClip/App/ClipInvocation.swift */; };
 		0669B092342830B163AD524E /* Sources/IncomingClip/App/ClipCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD684D94C0679A02FA89B0B /* Sources/IncomingClip/App/ClipCoordinator.swift */; };
@@ -65,6 +74,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		6613C4C69099BBCA4870C484 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Incoming/Features/Performance/PerformerEffectsView.swift; sourceTree = "<group>"; };
+		D975C15E54577C512CF9C648 /* Sources/IncomingClip/Features/CalculatorEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/Features/CalculatorEffectView.swift; sourceTree = "<group>"; };
+		1C97648110F73FEA39BC7FCC /* Sources/IncomingClip/Features/ClipEffectHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/Features/ClipEffectHost.swift; sourceTree = "<group>"; };
+		A1B05345C8DB9344B9B25EA9 /* Sources/IncomingClip/Features/EffectCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/Features/EffectCalculator.swift; sourceTree = "<group>"; };
+		DD426F11F4CE9A0C894895F1 /* Sources/IncomingClip/Features/NotePeekEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/Features/NotePeekEffectView.swift; sourceTree = "<group>"; };
 		07421FA72372B0DB1311379A /* Sources/Incoming/App/AppSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Incoming/App/AppSession.swift; sourceTree = "<group>"; };
 		09DDA6DD46FFC7670E6727D4 /* Sources/IncomingClip/App/IncomingClipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/App/IncomingClipApp.swift; sourceTree = "<group>"; };
 		1AD684D94C0679A02FA89B0B /* Sources/IncomingClip/App/ClipCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/App/ClipCoordinator.swift; sourceTree = "<group>"; };
@@ -162,6 +176,10 @@
 		8E96FF2544D91CCD48129AD7 /* IncomingClip */ = {
 			isa = PBXGroup;
 			children = (
+				D975C15E54577C512CF9C648 /* Sources/IncomingClip/Features/CalculatorEffectView.swift */,
+				1C97648110F73FEA39BC7FCC /* Sources/IncomingClip/Features/ClipEffectHost.swift */,
+				A1B05345C8DB9344B9B25EA9 /* Sources/IncomingClip/Features/EffectCalculator.swift */,
+				DD426F11F4CE9A0C894895F1 /* Sources/IncomingClip/Features/NotePeekEffectView.swift */,
 				1AD684D94C0679A02FA89B0B /* Sources/IncomingClip/App/ClipCoordinator.swift */,
 				ECE9DF785D7B44C17E6FCCDB /* Sources/IncomingClip/App/ClipInvocation.swift */,
 				09DDA6DD46FFC7670E6727D4 /* Sources/IncomingClip/App/IncomingClipApp.swift */,
@@ -193,6 +211,7 @@
 		F8FDEFCD335E68AB455D4187 /* Incoming */ = {
 			isa = PBXGroup;
 			children = (
+				6613C4C69099BBCA4870C484 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift */,
 				07421FA72372B0DB1311379A /* Sources/Incoming/App/AppSession.swift */,
 				8AFDD907C128F6AF633E38E4 /* Sources/Incoming/App/Incoming2App.swift */,
 				EFEF248030BD7D0DB1963BAE /* Sources/Incoming/Features/Auth/LoginView.swift */,
@@ -308,6 +327,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0048ABC19575A96A3E8568A7 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift in Sources */,
+				B067468188E48FC30ADC68E4 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */,
+				8DACD62F819A9A0DE1A005CA /* Sources/IncomingClip/Features/ClipEffectHost.swift in Sources */,
+				6C314F5BAA415C606DA8B0D3 /* Sources/IncomingClip/Features/EffectCalculator.swift in Sources */,
+				8BFA35228B8FF0B251D8BFD6 /* Sources/IncomingClip/Features/NotePeekEffectView.swift in Sources */,
 				C5AA93BE83F33FD061AE1C7F /* Sources/Shared/Design/IncomingTheme.swift in Sources */,
 				3059680D5D5F046C8D454F37 /* Sources/Shared/Models/APIModels.swift in Sources */,
 				255018AEA2A0E17EE476ED8D /* Sources/Shared/Models/ClipModels.swift in Sources */,
@@ -329,6 +353,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				23E203499E532A67A6BE20F9 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */,
+				05C668845FE41C578718ED0B /* Sources/IncomingClip/Features/ClipEffectHost.swift in Sources */,
+				1520F38986F83C0A272A36F8 /* Sources/IncomingClip/Features/EffectCalculator.swift in Sources */,
+				C90CA97F9FBB96F8BCDE221B /* Sources/IncomingClip/Features/NotePeekEffectView.swift in Sources */,
 				8F0E4D93FC59777584718AEE /* Sources/Shared/Design/IncomingTheme.swift in Sources */,
 				C4D08CFF197605142B615CF8 /* Sources/Shared/Models/APIModels.swift in Sources */,
 				B4093C565AF5CAE2F91109D6 /* Sources/Shared/Models/ClipModels.swift in Sources */,
@@ -364,12 +392,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ClipNoteIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/IncomingClip/IncomingClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/IncomingClip/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmcreations.incoming2.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -404,12 +432,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ClipNoteIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/IncomingClip/IncomingClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/IncomingClip/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmcreations.incoming2.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -428,12 +456,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Incoming/Incoming.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Incoming/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmcreations.incoming2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -469,12 +497,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Incoming/Incoming.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Incoming/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmcreations.incoming2;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

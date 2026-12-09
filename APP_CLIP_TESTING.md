@@ -43,3 +43,11 @@ Use two test accounts. In the server's `wrangler.toml`, `PLAIN_PRESENTATION_ACCO
 4. Clear the caller name or Inject ID on one account, save, and reopen both links. The other account should retain its own settings.
 
 For App Review, provide a test login and complete App Clip link for each presentation. Include the gestures above in Notes for Review so the reviewer can reproduce both flows.
+
+## Calculator, Notes Peek and answered calls
+
+Use a dedicated performer test account. Each new effect has its own **Share App Clip Link** and **Write NFC Tag** controls. For the beta, add the full links copied from that account to the build's TestFlight App Clip Invocations. Launch each invocation from TestFlight on the spectator iPhone.
+
+1. Open **Calculator**, enter `9876`, and tap **Save Force Value** before opening the spectator link. Enter `123 + 456 + 635 =` on the spectator iPhone. The expression should remain visible above `9,876`. On the performer iPhone, tap **Show Black Screen**, then tap the black area. The three values should appear in entry order. Swipe down with two fingers to return. Use AC and try `5 × 6 =` to verify the ordinary result `30`.
+2. Open **Notes Peek** and launch its own link on the spectator iPhone. Enter a short phrase, edit it, and then delete it. On the performer iPhone, tap **Show Black Screen** and tap to reveal. The text should follow each edit, including deletion. A second performer account should only see entries made using its own link.
+3. Open the original calling tag on the spectator iPhone. Double-tap the note, press Volume Up, wait for the configured delay, then slide to answer. Check the elapsed-time display and that **Call Ended** appears after three seconds before Notes returns.

@@ -62,6 +62,18 @@ struct DashboardView: View {
                 ? AnyLayout(VStackLayout(spacing: 14))
                 : AnyLayout(HStackLayout(spacing: 14))
             row {
+                ForEach(PerformerEffect.allCases) { effect in
+                    NavigationLink {
+                        PerformerEffectsView(effect: effect)
+                    } label: {
+                        Label(effect.title, systemImage: effect.symbol)
+                    }
+                    .accessibilityIdentifier("dashboard." + effect.rawValue)
+                }
+            }
+            .buttonStyle(IncomingButtonStyle(prominent: false))
+
+            row {
                 Button {
                     Task { await clearSavedText() }
                 } label: {
