@@ -64,7 +64,7 @@ struct DashboardView: View {
             row {
                 ForEach(PerformerEffect.allCases) { effect in
                     NavigationLink {
-                        PerformerEffectsView(effect: effect)
+                        PerformerEffectsView(effect: effect).id(effect)
                     } label: {
                         Label(effect.title, systemImage: effect.symbol)
                     }

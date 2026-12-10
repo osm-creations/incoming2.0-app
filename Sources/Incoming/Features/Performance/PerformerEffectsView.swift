@@ -7,7 +7,7 @@ enum PerformerEffect: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String { self == .calculator ? "Calculator" : "Notes Peek" }
     var symbol: String { self == .calculator ? "plus.forwardslash.minus" : "note.text" }
-    var path: String { "/api/v1/effects/" + rawValue }
+    var path: String { "/api/v1/effects/" + rawValue + "?linkVersion=2" }
 }
 
 private struct PerformerEffectData: Decodable, Sendable {

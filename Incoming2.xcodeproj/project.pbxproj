@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3B62A1282FD0D609C0CBD575 /* Sources/IncomingClip/Services/CallEffectsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CE2F09A1D4B3C1472427DEE /* Sources/IncomingClip/Services/CallEffectsController.swift */; };
+		07E2D4040D57943846460D7C /* Sources/IncomingClip/Features/SimulatedCallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 675DBCDDB6B3ED45D79EF235 /* Sources/IncomingClip/Features/SimulatedCallView.swift */; };
+		95A5FDD5D81777894A2D7500 /* Sources/IncomingClip/Features/NotesReplicaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2433FF7AE4CA3713415D6A06 /* Sources/IncomingClip/Features/NotesReplicaView.swift */; };
+		B4D47F8BC57AFF218CECC514 /* Sources/IncomingClip/Features/ClipRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2E2A026D3BA27245F41FCA /* Sources/IncomingClip/Features/ClipRootView.swift */; };
+		BEF17D44E5F041EF05329B1E /* Sources/IncomingClip/Features/BlackPerformanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76A4B0C6FB7CC3C9205A7958 /* Sources/IncomingClip/Features/BlackPerformanceView.swift */; };
+		D50334DCDB6AB29F4B2C6BC6 /* Sources/IncomingClip/App/ClipInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE9DF785D7B44C17E6FCCDB /* Sources/IncomingClip/App/ClipInvocation.swift */; };
+		330C21BD6888CE566823A5B4 /* Sources/IncomingClip/App/ClipCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD684D94C0679A02FA89B0B /* Sources/IncomingClip/App/ClipCoordinator.swift */; };
 		0048ABC19575A96A3E8568A7 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6613C4C69099BBCA4870C484 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift */; };
 		B067468188E48FC30ADC68E4 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D975C15E54577C512CF9C648 /* Sources/IncomingClip/Features/CalculatorEffectView.swift */; };
 		23E203499E532A67A6BE20F9 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D975C15E54577C512CF9C648 /* Sources/IncomingClip/Features/CalculatorEffectView.swift */; };
@@ -327,6 +334,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				330C21BD6888CE566823A5B4 /* Sources/IncomingClip/App/ClipCoordinator.swift in Sources */,
+				D50334DCDB6AB29F4B2C6BC6 /* Sources/IncomingClip/App/ClipInvocation.swift in Sources */,
+				BEF17D44E5F041EF05329B1E /* Sources/IncomingClip/Features/BlackPerformanceView.swift in Sources */,
+				B4D47F8BC57AFF218CECC514 /* Sources/IncomingClip/Features/ClipRootView.swift in Sources */,
+				95A5FDD5D81777894A2D7500 /* Sources/IncomingClip/Features/NotesReplicaView.swift in Sources */,
+				07E2D4040D57943846460D7C /* Sources/IncomingClip/Features/SimulatedCallView.swift in Sources */,
+				3B62A1282FD0D609C0CBD575 /* Sources/IncomingClip/Services/CallEffectsController.swift in Sources */,
 				0048ABC19575A96A3E8568A7 /* Sources/Incoming/Features/Performance/PerformerEffectsView.swift in Sources */,
 				B067468188E48FC30ADC68E4 /* Sources/IncomingClip/Features/CalculatorEffectView.swift in Sources */,
 				8DACD62F819A9A0DE1A005CA /* Sources/IncomingClip/Features/ClipEffectHost.swift in Sources */,
@@ -392,7 +406,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ClipNoteIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/IncomingClip/IncomingClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/IncomingClip/Info.plist;
@@ -432,7 +446,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ClipNoteIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/IncomingClip/IncomingClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/IncomingClip/Info.plist;
@@ -456,7 +470,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Incoming/Incoming.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Incoming/Info.plist;
@@ -497,7 +511,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Incoming/Incoming.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Incoming/Info.plist;

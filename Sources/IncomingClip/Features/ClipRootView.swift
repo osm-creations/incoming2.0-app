@@ -1,5 +1,59 @@
 import SwiftUI
 
+// The full app can receive the same tag while a previous spectator screen is still visible.
+struct IncomingInvocationView<Idle: View>: View {
+    let canReturn: Bool
+    @ViewBuilder let idle: () -> Idle
+
+    private struct Launch: Identifiable {
+        let id = UUID()
+        let route: SpectatorInvocation?
+    }
+
+    @State private var launch: Launch?
+
+    var body: some View {
+        Group {
+            if let launch {
+                SpectatorSessionView(route: launch.route, onReturn: canReturn ? { self.launch = nil } : nil)
+                    .id(launch.id)
+            } else {
+                idle()
+            }
+        }
+        .onOpenURL { open($0) }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { open($0.webpageURL) }
+    }
+
+    private func open(_ url: URL?) {
+        launch = Launch(route: url.flatMap { SpectatorInvocation(url: $0) })
+    }
+}
+
+private struct SpectatorSessionView: View {
+    let route: SpectatorInvocation?
+    let onReturn: (() -> Void)?
+    @StateObject private var coordinator = ClipCoordinator()
+
+    var body: some View {
+        ClipRootView()
+            .environmentObject(coordinator)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let onReturn {
+                    switch coordinator.state {
+                    case .black, .call:
+                        EmptyView()
+                    default:
+                        Button("Return to Incoming", action: onReturn)
+                            .font(.footnote)
+                            .padding(6)
+                    }
+                }
+            }
+            .task { await coordinator.handle(route) }
+    }
+}
+
 struct ClipRootView: View {
     @EnvironmentObject var coordinator: ClipCoordinator
 
@@ -116,7 +170,7 @@ private struct PlainNameReveal: View {
     }
 }
 
-private struct LaunchPlaceholderView: View {
+struct LaunchPlaceholderView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()

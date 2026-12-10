@@ -25,7 +25,7 @@ final class ClipCoordinator: ObservableObject {
     private var currentInvocation = UUID()
     private var lastStatusUpdate: Task<Void, Never>?
 
-    func handle(url: URL) async {
+    func handle(_ route: SpectatorInvocation?) async {
         let requestId = UUID()
         currentInvocation = requestId
         lastStatusUpdate = nil
@@ -36,15 +36,19 @@ final class ClipCoordinator: ObservableObject {
         usesLegacyNoteName = false
         hasInjectUserId = false
         usesPlainPresentation = false
-        if let effect = EffectInvocation(url: url) {
-            state = .effect(effect)
-            return
-        }
-        guard let invocation = ClipInvocation(url: url) else {
+        guard let route else {
             state = .error("This Incoming experience link is invalid.")
             return
         }
+        switch route {
+        case .effect(let effect):
+            state = .effect(effect)
+        case .call(let invocation):
+            await openCall(invocation, requestId: requestId)
+        }
+    }
 
+    private func openCall(_ invocation: ClipInvocation, requestId: UUID) async {
         state = .loading
         do {
             let data: ClipBootstrapData = try await APIClient.shared.request(

@@ -14,7 +14,7 @@ settings:
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     GENERATE_INFOPLIST_FILE: NO
-    CURRENT_PROJECT_VERSION: 27
+    CURRENT_PROJECT_VERSION: 28
     MARKETING_VERSION: 2.1.0
 
 targets:
@@ -23,10 +23,12 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Shared
-      - path: Sources/IncomingClip/Features/CalculatorEffectView.swift
-      - path: Sources/IncomingClip/Features/ClipEffectHost.swift
-      - path: Sources/IncomingClip/Features/EffectCalculator.swift
-      - path: Sources/IncomingClip/Features/NotePeekEffectView.swift
+      - path: Sources/IncomingClip
+        excludes:
+          - App/IncomingClipApp.swift
+          - Features/ClipMenuView.swift
+          - Info.plist
+          - IncomingClip.entitlements
       - path: Sources/Incoming
         excludes:
           - Info.plist

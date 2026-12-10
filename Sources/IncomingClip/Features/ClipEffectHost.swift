@@ -1,29 +1,5 @@
 import SwiftUI
 
-enum SpectatorEffect: String {
-    case calculator, notes
-}
-
-struct EffectInvocation: Equatable, Identifiable {
-    let effect: SpectatorEffect
-    let token: String
-    var id: String { effect.rawValue + "/" + token }
-
-    init?(url: URL) {
-        let base = (Bundle.main.object(forInfoDictionaryKey: "PUBLIC_BASE_URL") as? String)
-            .flatMap(URL.init(string:))
-        let parts = url.pathComponents.filter { $0 != "/" }
-        guard url.scheme?.lowercased() == "https", let host = base?.host,
-              url.host?.lowercased() == host.lowercased(), url.user == nil, url.password == nil,
-              url.port == base?.port, parts.count == 3, parts[0] == "c",
-              let effect = SpectatorEffect(rawValue: parts[1]),
-              URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(where: { $0.name == "t" }) != true,
-              parts[2].range(of: #"^[A-Za-z0-9_-]{22}$"#, options: .regularExpression) != nil else { return nil }
-        self.effect = effect
-        self.token = parts[2]
-    }
-}
-
 private struct EffectBootstrap: Decodable {
     let session: ClipSession
     let forceValue: String?
