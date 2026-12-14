@@ -99,7 +99,7 @@ struct PerformerEffectsView: View {
                     }
                     .disabled(effect == .calculator && !validForce)
                 } footer: {
-                    Text("Tap the black screen to reveal or hide the spectator’s entry. Swipe down with two fingers to return.")
+                    Text("Press and hold the black screen to peek. Lift your finger to hide the entry. Swipe down with two fingers to return.")
                 }
             } else if !isBusy && errorMessage != nil {
                 Button("Retry") { Task { await load() } }
@@ -170,31 +170,38 @@ private struct PerformerPeekView: View {
     @EnvironmentObject private var session: AppSession
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @State private var revealed = false
+    @State private var isHolding = false
     @State private var text = ""
+
+    private func setHolding(_ holding: Bool) {
+        isHolding = holding && scenePhase == .active
+        if !isHolding { text = "" }
+    }
 
     var body: some View {
         PeekSurface(
-            text: revealed ? text : "",
-            onTap: { text = ""; revealed.toggle() },
-            onDismiss: { dismiss() }
+            text: isHolding ? text : "",
+            onHoldChanged: setHolding,
+            onDismiss: {
+                setHolding(false)
+                dismiss()
+            }
         )
         .background(Color.black.ignoresSafeArea())
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .interactiveDismissDisabled()
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { revealed = false; text = "" }
+            if phase != .active { setHolding(false) }
         }
-        .task(id: revealed) {
-            guard revealed else { return }
-            while !Task.isCancelled {
+        .task(id: isHolding) {
+            while isHolding && !Task.isCancelled {
                 do {
                     let data: PerformerEffectData = try await session.authenticated(effect.path)
-                    try Task.checkCancellation()
+                    guard isHolding, !Task.isCancelled else { return }
                     text = effect == .calculator ? data.operands.joined(separator: "\n") : data.note
                 } catch {
-                    guard !Task.isCancelled else { return }
+                    guard isHolding, !Task.isCancelled else { return }
                     text = error.localizedDescription
                 }
                 do { try await Task.sleep(for: .seconds(2)) }
@@ -206,7 +213,7 @@ private struct PerformerPeekView: View {
 
 private struct PeekSurface: UIViewRepresentable {
     let text: String
-    let onTap: () -> Void
+    let onHoldChanged: (Bool) -> Void
     let onDismiss: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -222,15 +229,18 @@ private struct PeekSurface: UIViewRepresentable {
         view.textContainerInset = UIEdgeInsets(top: 24, left: 18, bottom: 24, right: 18)
         view.alwaysBounceVertical = false
         view.panGestureRecognizer.maximumNumberOfTouches = 1
-        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap))
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.holdChanged(_:)))
+        hold.minimumPressDuration = 0.3
+        hold.numberOfTouchesRequired = 1
+        hold.delegate = context.coordinator
         let exit = UISwipeGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.exitPeek))
         exit.numberOfTouchesRequired = 2
         exit.direction = .down
-        view.addGestureRecognizer(tap)
+        view.addGestureRecognizer(hold)
         view.addGestureRecognizer(exit)
         view.isAccessibilityElement = true
         view.accessibilityTraits = .button
-        view.accessibilityHint = "Tap to show or hide the entry. Swipe down with two fingers to return."
+        view.accessibilityHint = "Double-tap and hold to reveal the entry. Release to hide it."
         view.accessibilityCustomActions = [
             UIAccessibilityCustomAction(name: "Return", target: context.coordinator, selector: #selector(Coordinator.exitAccessibly))
         ]
@@ -243,10 +253,30 @@ private struct PeekSurface: UIViewRepresentable {
         view.accessibilityLabel = text.isEmpty ? "Black screen" : text
     }
 
-    final class Coordinator: NSObject {
+    @MainActor
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var surface: PeekSurface
         init(_ surface: PeekSurface) { self.surface = surface }
-        @objc func tap() { surface.onTap() }
+
+        @objc func holdChanged(_ hold: UILongPressGestureRecognizer) {
+            switch hold.state {
+            case .began:
+                surface.onHoldChanged(hold.numberOfTouches == 1)
+            case .ended, .cancelled, .failed:
+                surface.onHoldChanged(false)
+            case .changed where hold.numberOfTouches != 1:
+                surface.onHoldChanged(false)
+            default:
+                break
+            }
+        }
+
+        // Allow scrolling long entries while holding and the two-finger exit swipe.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            other === (gestureRecognizer.view as? UITextView)?.panGestureRecognizer || other is UISwipeGestureRecognizer
+        }
+
         @objc func exitPeek() { surface.onDismiss() }
         @objc func exitAccessibly() -> Bool { surface.onDismiss(); return true }
     }
