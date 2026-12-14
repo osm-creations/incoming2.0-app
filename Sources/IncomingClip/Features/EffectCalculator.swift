@@ -6,7 +6,9 @@ struct EffectCalculator {
     private var entry: String?
     private var finished = false
     private var failed = false
-    private var startsWithTypedNumber = true
+    // A result can start another expression, but only keyed numbers count toward the round.
+    private var typedEntry: String?
+    private var roundOperands: [String] = []
     private(set) var completedExpression: String?
     private var repeatOperation: (symbol: String, value: String)?
     private(set) var captured: [String] = []
@@ -37,23 +39,27 @@ struct EffectCalculator {
         return raw.hasPrefix("-") ? "−" + grouped : grouped
     }
 
-    mutating func press(_ key: String, force: String? = nil) {
+    mutating func press(_ key: String, force: String? = nil, operandCount: Int = 3) {
+        // Deliver each completed round once, including identical consecutive rounds.
+        captured = []
         switch key {
         case "AC": self = Self()
         case "C", "⌫":
             if finished || failed { self = Self(); return }
             guard let previous = entry else { return }
             let shorter = key == "C" ? "" : String(previous.dropLast())
-            entry = shorter.isEmpty || shorter == "-" ? "0" : shorter
+            let cleared = shorter.isEmpty || shorter == "-"
+            entry = cleared ? "0" : shorter
+            if typedEntry != nil { typedEntry = cleared ? nil : shorter }
         case "+", "−", "×", "÷": selectOperator(key)
-        case "=": evaluate(force: force)
+        case "=": evaluate(force: force, operandCount: operandCount)
         case "+/−", "±":
             if failed { self = Self() }
-            if finished { beginWithResult() }
-            let value = entry ?? "0"
-            entry = value.hasPrefix("-") ? String(value.dropFirst()) : "-" + value
+            if finished { continueRound(keepingResult: true) }
+            entry = Self.toggledSign(entry ?? "0")
+            typedEntry = typedEntry.map(Self.toggledSign)
         case "%":
-            if finished && !failed { beginWithResult() }
+            if finished { continueRound(keepingResult: true) }
             guard let entry, var value = Self.decimal(entry) else { return }
             value /= 100
             // Basic Calculator treats additive percentages as a percentage of the subtotal.
@@ -64,53 +70,68 @@ struct EffectCalculator {
             guard let result = Self.string(value) else { showError(); return }
             self.entry = result
         case ".", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
-            if finished || failed { self = Self() }
+            if finished || failed { continueRound(keepingResult: false) }
             let current = entry ?? "0"
             guard current.count < 32 else { return }
             if key == "." {
-                if !current.contains(".") { entry = current + "." }
+                guard !current.contains(".") else { return }
+                entry = current + "."
             } else if current == "0" || current == "-0" {
                 entry = (current.hasPrefix("-") ? "-" : "") + key
             } else {
                 entry = current + key
             }
+            typedEntry = entry
         default: break
         }
     }
 
-    private mutating func beginWithResult() {
-        let previous = display
-        self = Self()
-        entry = previous
-        startsWithTypedNumber = false
+    private static func toggledSign(_ value: String) -> String {
+        value.hasPrefix("-") ? String(value.dropFirst()) : "-" + value
+    }
+
+    private mutating func continueRound(keepingResult: Bool) {
+        if !keepingResult { entry = nil }
+        completedExpression = nil
+        repeatOperation = nil
+        failed = false
+        finished = false
+    }
+
+    private mutating func commitEntry() {
+        guard let entry else { return }
+        numbers.append(entry)
+        self.entry = nil
+        if let typedEntry {
+            roundOperands.append(typedEntry)
+            self.typedEntry = nil
+        }
     }
 
     private mutating func selectOperator(_ symbol: String) {
         if failed { return }
-        if finished { beginWithResult() }
-        if let entry {
-            numbers.append(entry)
+        if finished { continueRound(keepingResult: true) }
+        if entry != nil {
+            commitEntry()
             operators.append(symbol)
-            self.entry = nil
         } else if !operators.isEmpty {
             operators[operators.count - 1] = symbol
         } else {
-            startsWithTypedNumber = false
             numbers = ["0"]
             operators = [symbol]
         }
-        captured = addends(numbers, operators)
     }
 
-    private func addends(_ values: [String], _ operations: [String]) -> [String] {
-        guard startsWithTypedNumber, values.count <= 3, !operations.isEmpty,
-              operations.allSatisfy({ $0 == "+" }) else { return [] }
-        let canonical = values.compactMap { Self.decimal($0).flatMap(Self.string) }
-        guard canonical.count == values.count, canonical.allSatisfy({ $0.utf8.count <= 32 }) else { return [] }
-        return canonical
+    private mutating func finishRoundIfReady(operandCount: Int) {
+        guard roundOperands.count >= operandCount else { return }
+        defer { roundOperands.removeAll() }
+        guard (1...99).contains(operandCount), roundOperands.count == operandCount else { return }
+        let canonical = roundOperands.compactMap { Self.decimal($0).flatMap(Self.string) }
+        guard canonical.count == operandCount, canonical.allSatisfy({ $0.utf8.count <= 32 }) else { return }
+        captured = canonical
     }
 
-    private mutating func evaluate(force: String?) {
+    private mutating func evaluate(force: String?, operandCount: Int) {
         if failed { return }
         if finished {
             guard let op = repeatOperation else { return }
@@ -119,16 +140,14 @@ struct EffectCalculator {
             entry = value
             return
         }
-        var values = numbers
-        var operations = operators
-        if let entry { values.append(entry) }
-        else if !operations.isEmpty { operations.removeLast() }
-        guard !values.isEmpty else { return }
-        guard let actual = Self.total(values, operations).flatMap(Self.string) else { showError(); return }
-        captured = addends(values, operations)
-        completedExpression = Self.expression(values, operations)
-        if let symbol = operations.last, let value = values.last { repeatOperation = (symbol, value) }
-        if captured.count == 3, let force, Self.decimal(force) != nil {
+        if entry != nil { commitEntry() }
+        else if !operators.isEmpty { operators.removeLast() }
+        guard !numbers.isEmpty else { return }
+        guard let actual = Self.total(numbers, operators).flatMap(Self.string) else { showError(); return }
+        finishRoundIfReady(operandCount: operandCount)
+        completedExpression = Self.expression(numbers, operators)
+        if let symbol = operators.last, let value = numbers.last { repeatOperation = (symbol, value) }
+        if !captured.isEmpty, let force, Self.decimal(force) != nil {
             entry = force
         } else {
             entry = actual

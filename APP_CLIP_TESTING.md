@@ -35,7 +35,7 @@ Save delays of 0 and 60 seconds in the performer app and reopen the same App Cli
 
 ## Test account-specific presentations and settings
 
-Use two test accounts. In the server's `wrangler.toml`, `PLAIN_PRESENTATION_ACCOUNT` selects the plain editor and name reveal. It is currently set to public User ID `105`.
+Use two test accounts. In the server's `wrangler.toml`, `PLAIN_PRESENTATION_ACCOUNT` selects the plain editor, name reveal and blue calculator. It is currently set to public User ID `105`.
 
 1. Sign in as `105`, save a note and caller name, and copy its App Clip link. Repeat with a second performer account, using a different note and caller name. If testing Inject, give each account its own Inject ID and set a distinct selection in each provider account.
 2. Open each link on the same iPhone in turn. Each note and caller name should match the performer who created the link. With Inject enabled, use **Tools → Inject** or **Get caller name** in plain Notes or hold the **checklist** in standard Notes to check that performer's selection. Tap **Tools → Use note as caller name** in plain Notes or **Aa** while editing in standard Notes to use that note’s first nonempty line.
@@ -58,6 +58,8 @@ Register the two new prefixes as Advanced App Clip Experiences for production NF
 
 Open Calculator, then invoke the original Call tag while Calculator is still open. The configured Call note should replace Calculator. Follow with Notes Peek, then Calculator, confirming each link switches immediately. Repeat with the full app installed and with it removed, and try each URL from a fresh launch.
 
-1. Open **Calculator**, enter `9876`, and tap **Save Force Value** before opening the spectator link. Enter `123 + 456 + 635 =` on the spectator iPhone. The expression should remain visible above `9,876`. On the performer iPhone, tap **Show Black Screen**, then tap the black area. The three values should appear in entry order. Swipe down with two fingers to return. Use AC and try `5 × 6 =` to verify the ordinary result `30`.
-2. Open **Notes Peek** and launch its own link on the spectator iPhone. Enter a short phrase, edit it, and then delete it. On the performer iPhone, tap **Show Black Screen** and tap to reveal. The text should follow each edit, including deletion. A second performer account should only see entries made using its own link.
+Run these checks for both accounts with the updated app and Clip. Account `105` uses the plain note editor and a calculator with blue, rectangular keys. Other accounts use the standard editor and round calculator keys. Both presentations share the same entry and reveal behavior.
+
+1. Open **Calculator**, set **Number of entries** to `3` and **Force value** to `123456`, then tap **Save Calculator Settings** before opening the spectator link. On the performer iPhone, choose **Show Black Screen** and tap to reveal. On the spectator iPhone, enter `8 ÷ 2 =`. The display should show `4` and the performer screen should stay blank. Continue with `× 5 =`. The calculator should display `123,456` and the performer should see `8`, `2` and `5` in order. Swipe down with two fingers to return. Repeat with four entries and `10 + 4 = − 2 × 3 =` after saving and reopening the same link. AC clears an unfinished round.
+2. Open **Notes Peek** and launch its own link on the spectator iPhone. Tap **Open Shared Note** after reading the sharing notice. Enter a short phrase, edit it, and then delete it. On the performer iPhone, tap **Show Black Screen** and tap to reveal. The text should follow each edit, including deletion. A second performer account should only see entries made using its own link.
 3. Open the original calling tag on the spectator iPhone. Double-tap the note, press Volume Up, wait for the configured delay, then slide to answer. Check the elapsed-time display and that **Call Ended** appears after three seconds before Notes returns.

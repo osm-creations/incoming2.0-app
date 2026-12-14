@@ -3,6 +3,8 @@ import SwiftUI
 private struct EffectBootstrap: Decodable {
     let session: ClipSession
     let forceValue: String?
+    let operandCount: Int?
+    let usesPlainPresentation: Bool?
 }
 
 private struct CaptureUpdate: Encodable {
@@ -25,7 +27,10 @@ private final class EffectCapture: ObservableObject {
 
     init(_ invocation: EffectInvocation) { self.invocation = invocation }
 
-    private var path: String { "/api/v1/effects/" + invocation.effect.rawValue }
+    private func path(_ endpoint: String) -> String {
+        let query = invocation.effect == .calculator ? "?calculatorVersion=2" : ""
+        return "/api/v1/effects/\(invocation.effect.rawValue)/\(endpoint)\(query)"
+    }
 
     func open() async {
         error = nil
@@ -35,7 +40,7 @@ private final class EffectCapture: ObservableObject {
         pending = nil
         do {
             let result: EffectBootstrap = try await APIClient.shared.request(
-                path + "/bootstrap", method: "POST", body: AnyEncodable(["shortToken": invocation.token])
+                path("bootstrap"), method: "POST", body: AnyEncodable(["shortToken": invocation.token])
             )
             try Task.checkCancellation()
             bootstrap = result
@@ -59,7 +64,7 @@ private final class EffectCapture: ObservableObject {
         while let update = pending {
             do {
                 let _: CaptureResponse = try await APIClient.shared.request(
-                    path + "/sessions/" + session.id, method: "PATCH",
+                    path("sessions/" + session.id), method: "PATCH",
                     body: AnyEncodable(update), clipToken: session.token
                 )
                 if pending?.revision == update.revision { pending = nil }
@@ -96,9 +101,15 @@ struct ClipEffectHost: View {
                 Group {
                     switch capture.invocation.effect {
                     case .calculator:
-                        CalculatorEffectView(forceValue: data.forceValue) { capture.enqueue(operands: $0) }
+                        CalculatorEffectView(
+                            forceValue: data.forceValue,
+                            operandCount: data.operandCount ?? 3,
+                            usesPlainPresentation: data.usesPlainPresentation == true
+                        ) { capture.enqueue(operands: $0) }
                     case .notes:
-                        NotePeekEffectView { capture.enqueue(note: $0) }
+                        NotePeekEffectView(usesPlainPresentation: data.usesPlainPresentation == true) {
+                            capture.enqueue(note: $0)
+                        }
                     }
                 }
                 .id(data.session.id)

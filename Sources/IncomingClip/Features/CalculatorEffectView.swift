@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CalculatorEffectView: View {
     let forceValue: String?
+    let operandCount: Int
+    let usesPlainPresentation: Bool
     let onCapture: ([String]) -> Void
 
     @State private var calculator = EffectCalculator()
@@ -32,24 +34,7 @@ struct CalculatorEffectView: View {
             let heightBudget = (size.height - (compact ? 100 : 145) - bottom - gap * 4) / (5 * keyRatio)
             let side = max(1, min((size.width - 32 - gap * 3) / 4, heightBudget, 112))
             VStack(spacing: 0) {
-                HStack {
-                    Button { showsHistory = true } label: {
-                        toolbarSymbol("clock")
-                    }
-                    .accessibilityLabel("History")
-                    Spacer()
-                    Menu {
-                        Label("Basic", systemImage: "checkmark")
-                        Button { UIPasteboard.general.string = calculator.display } label: {
-                            Label("Copy Result", systemImage: "doc.on.doc")
-                        }
-                    } label: {
-                        calculatorSymbol
-                    }
-                    .accessibilityLabel("Calculator options")
-                }
-                .font(.system(size: 20, weight: .medium))
-                .padding(.horizontal, 4)
+                toolbar(compact: compact)
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 2) {
                     if let expression = calculator.completedExpression {
@@ -60,7 +45,8 @@ struct CalculatorEffectView: View {
                             .truncationMode(.head)
                     }
                     Text(verbatim: calculator.displayLine)
-                        .font(.system(size: min(86, side * 0.79), weight: .regular))
+                        .font(.system(size: min(86, side * 0.79),
+                                      design: usesPlainPresentation ? .rounded : .default))
                         .minimumScaleFactor(0.24)
                         .allowsTightening(true)
                         .lineLimit(1)
@@ -68,6 +54,12 @@ struct CalculatorEffectView: View {
                         .accessibilityLabel(calculator.displayLine)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, usesPlainPresentation ? 12 : 0)
+                .background {
+                    if usesPlainPresentation {
+                        RoundedRectangle(cornerRadius: 12).fill(IncomingTheme.card)
+                    }
+                }
                 .padding(.bottom, gap)
                 VStack(spacing: gap) {
                     ForEach(rows, id: \.self) { row in
@@ -84,7 +76,7 @@ struct CalculatorEffectView: View {
             .frame(maxWidth: .infinity)
         }
         .foregroundStyle(.white)
-        .background(Color.black.ignoresSafeArea())
+        .background((usesPlainPresentation ? IncomingTheme.background : Color.black).ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showsHistory) {
             NavigationStack {
@@ -113,11 +105,45 @@ struct CalculatorEffectView: View {
         }
     }
 
+    private func toolbar(compact: Bool) -> some View {
+        HStack {
+            if usesPlainPresentation && !compact {
+                Text("Calculator")
+                    .font(.title2.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+            }
+            Button { showsHistory = true } label: {
+                toolbarSymbol("clock")
+            }
+            .accessibilityLabel("History")
+            if !usesPlainPresentation || compact { Spacer() }
+            Menu {
+                Label("Basic", systemImage: "checkmark")
+                Button { UIPasteboard.general.string = calculator.display } label: {
+                    Label("Copy Result", systemImage: "doc.on.doc")
+                }
+            } label: {
+                if usesPlainPresentation {
+                    toolbarSymbol("ellipsis")
+                } else {
+                    calculatorSymbol
+                }
+            }
+            .accessibilityLabel("Calculator options")
+        }
+        .font(.system(size: 20, weight: .medium))
+        .padding(.horizontal, 4)
+    }
+
     private func toolbarSymbol(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: 22))
+            .foregroundStyle(usesPlainPresentation ? IncomingTheme.accent : Color.white)
             .frame(width: 44, height: 44)
-            .background(Color(white: 0.12), in: Circle())
+            .background(usesPlainPresentation ? IncomingTheme.card : Color(white: 0.12), in: Circle())
             .overlay { Circle().strokeBorder(.white.opacity(0.08)) }
     }
 
@@ -146,8 +172,12 @@ struct CalculatorEffectView: View {
         let isOperator = ["÷", "×", "−", "+", "="].contains(key)
         let isFunction = ["AC", "⌫", "%"].contains(key)
         let selected = isOperator && calculator.pendingOperator == key
-        let fill = isOperator ? Color(red: 1, green: 147 / 255, blue: 0)
+        let standardFill = isOperator ? Color(red: 1, green: 147 / 255, blue: 0)
             : Color(white: isFunction ? 97 / 255 : 53 / 255)
+        let plainFill = isOperator ? IncomingTheme.accent : (isFunction ? IncomingTheme.border : IncomingTheme.card)
+        let fill = usesPlainPresentation ? plainFill : standardFill
+        let plainOperator = usesPlainPresentation && isOperator
+        let keyShape = RoundedRectangle(cornerRadius: side * (usesPlainPresentation ? 0.16 : 0.5), style: .circular)
 
         return Button { apply(key) } label: {
             Group {
@@ -158,12 +188,12 @@ struct CalculatorEffectView: View {
                 }
             }
             .font(.system(size: side * (key == "⌫" ? 0.35 : (isOperator || key == "%" ? 0.50 : 0.41)),
-                          weight: .regular))
-            .foregroundStyle(selected ? fill : Color.white)
+                          weight: .regular, design: usesPlainPresentation ? .rounded : .default))
+            .foregroundStyle(plainOperator ? IncomingTheme.background : (selected ? fill : Color.white))
             .frame(width: side, height: side * 90 / 93)
-            .background(selected ? Color.white : fill, in: Capsule())
-            .overlay { Capsule().strokeBorder(.white.opacity(0.06), lineWidth: 0.8) }
-            .contentShape(Capsule())
+            .background(selected ? Color.white : fill, in: keyShape)
+            .overlay { keyShape.strokeBorder(.white.opacity(0.06), lineWidth: 0.8) }
+            .contentShape(keyShape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(keyLabel(key))
@@ -186,9 +216,8 @@ struct CalculatorEffectView: View {
     }
 
     private func apply(_ key: String) {
-        let operands = calculator.captured
-        calculator.press(key, force: forceValue)
-        if operands != calculator.captured {
+        calculator.press(key, force: forceValue, operandCount: operandCount)
+        if !calculator.captured.isEmpty {
             onCapture(calculator.captured)
         }
         if key == "=", let expression = calculator.completedExpression {

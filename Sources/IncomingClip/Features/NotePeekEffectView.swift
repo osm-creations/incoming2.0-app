@@ -1,23 +1,33 @@
 import SwiftUI
 
 struct NotePeekEffectView: View {
+    let usesPlainPresentation: Bool
     let onTextChange: (String) -> Void
     @State private var text = ""
+    @State private var opened = false
 
     var body: some View {
-        IncomingNotesView(
-            initialText: "",
-            externalText: Binding(get: { text }, set: update),
-            usesPlainPresentation: false
-        )
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            Text("Shared with the performer")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .background(Color.black)
+        if opened {
+            IncomingNotesView(
+                initialText: "",
+                externalText: Binding(get: { text }, set: update),
+                usesPlainPresentation: usesPlainPresentation
+            )
+        } else {
+            VStack(spacing: 16) {
+                Image(systemName: "note.text")
+                    .font(.largeTitle)
+                    .foregroundStyle(IncomingTheme.accent)
+                    .accessibilityHidden(true)
+                Text("The performer can see your edits as you type.")
+                    .multilineTextAlignment(.center)
+                Button("Open Shared Note") { opened = true }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            }
+            .frame(maxWidth: 320)
+            .padding(24)
         }
-        .preferredColorScheme(.dark)
     }
 
     private func update(_ newValue: String) {

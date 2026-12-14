@@ -7,14 +7,23 @@ enum PerformerEffect: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String { self == .calculator ? "Calculator" : "Notes Peek" }
     var symbol: String { self == .calculator ? "plus.forwardslash.minus" : "note.text" }
-    var path: String { "/api/v1/effects/" + rawValue + "?linkVersion=2" }
+    var path: String {
+        let path = "/api/v1/effects/" + rawValue + "?linkVersion=2"
+        return self == .calculator ? path + "&calculatorVersion=2" : path
+    }
 }
 
 private struct PerformerEffectData: Decodable, Sendable {
     let invocationUrl: URL
     let forceValue: String?
+    let operandCount: Int?
     let operands: [String]
     let note: String
+}
+
+private struct CalculatorSettingsRequest: Encodable {
+    let forceValue: String
+    let operandCount: Int?
 }
 
 struct PerformerEffectsView: View {
@@ -23,6 +32,7 @@ struct PerformerEffectsView: View {
     @StateObject private var nfc = NFCWriterService()
     @State private var settings: PerformerEffectData?
     @State private var forceValue = ""
+    @State private var operandCount = 3
     @State private var isBusy = false
     @State private var errorMessage: String?
     @State private var showingPeek = false
@@ -42,16 +52,27 @@ struct PerformerEffectsView: View {
             if let settings {
                 if effect == .calculator {
                     Section {
-                        TextField("Force value", text: $forceValue)
-                            .keyboardType(.numbersAndPunctuation)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("calculator.forceValue")
-                        Button("Save Force Value") { Task { await applyForce() } }
+                        Picker("Number of entries", selection: $operandCount) {
+                            ForEach(1...99, id: \.self) { count in
+                                Text("\(count)").tag(count)
+                            }
+                        }
+                        .disabled(settings.operandCount == nil)
+                        .accessibilityIdentifier("calculator.operandCount")
+                        LabeledContent("Force value") {
+                            TextField("Required", text: $forceValue)
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.numbersAndPunctuation)
+                                .autocorrectionDisabled()
+                                .accessibilityLabel("Force value")
+                                .accessibilityIdentifier("calculator.forceValue")
+                        }
+                        Button("Save Calculator Settings") { Task { await saveCalculator() } }
                             .disabled(!validForce)
                     } header: {
                         Text("Calculator result")
                     } footer: {
-                        Text("Save before the spectator opens the calculator. Saving starts a new round.")
+                        Text("Save before opening the Clip. Mix +, −, × and ÷ freely. Pressing = at exactly the selected count sends the entries and shows the force value. Earlier totals don’t count as entries.")
                     }
                 }
                 Section("App Clip") {
@@ -67,8 +88,9 @@ struct PerformerEffectsView: View {
                 Section {
                     Button {
                         Task {
-                            if effect == .calculator && normalizedForce != settings.forceValue {
-                                guard await applyForce() else { return }
+                            if effect == .calculator &&
+                                (normalizedForce != settings.forceValue || operandCount != (settings.operandCount ?? 3)) {
+                                guard await saveCalculator() else { return }
                             }
                             showingPeek = true
                         }
@@ -111,23 +133,30 @@ struct PerformerEffectsView: View {
             let response: PerformerEffectData = try await session.authenticated(effect.path)
             settings = response
             forceValue = response.forceValue ?? ""
+            operandCount = response.operandCount ?? 3
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
     }
 
     @discardableResult
-    private func applyForce() async -> Bool {
+    private func saveCalculator() async -> Bool {
         guard validForce, !isBusy else { return false }
         isBusy = true
         errorMessage = nil
         defer { isBusy = false }
         do {
+            // Older servers accept only forceValue and always use three entries.
+            let request = CalculatorSettingsRequest(
+                forceValue: normalizedForce,
+                operandCount: settings?.operandCount == nil ? nil : operandCount
+            )
             let response: PerformerEffectData = try await session.authenticated(
-                effect.path, method: "PATCH", body: AnyEncodable(["forceValue": normalizedForce])
+                effect.path, method: "PATCH", body: AnyEncodable(request)
             )
             settings = response
             forceValue = response.forceValue ?? ""
+            operandCount = response.operandCount ?? 3
             return true
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
