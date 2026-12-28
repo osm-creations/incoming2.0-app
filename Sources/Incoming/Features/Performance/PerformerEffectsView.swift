@@ -8,13 +8,12 @@ enum PerformerEffect: String, CaseIterable, Identifiable {
     var title: String { self == .calculator ? "Calculator" : "Notes Peek" }
     var symbol: String { self == .calculator ? "plus.forwardslash.minus" : "note.text" }
     var path: String {
-        let path = "/api/v1/effects/" + rawValue + "?linkVersion=2"
-        return self == .calculator ? path + "&calculatorVersion=2" : path
+        let path = "/api/v1/effects/" + rawValue
+        return self == .calculator ? path + "?calculatorVersion=2" : path
     }
 }
 
 private struct PerformerEffectData: Decodable, Sendable {
-    let invocationUrl: URL
     let forceValue: String?
     let operandCount: Int?
     let operands: [String]
@@ -29,7 +28,6 @@ private struct CalculatorSettingsRequest: Encodable {
 struct PerformerEffectsView: View {
     let effect: PerformerEffect
     @EnvironmentObject private var session: AppSession
-    @StateObject private var nfc = NFCWriterService()
     @State private var settings: PerformerEffectData?
     @State private var forceValue = ""
     @State private var operandCount = 3
@@ -72,17 +70,7 @@ struct PerformerEffectsView: View {
                     } header: {
                         Text("Calculator result")
                     } footer: {
-                        Text("Save before opening the Clip. Mix +, −, × and ÷ freely. Pressing = at exactly the selected count sends the entries and shows the force value. Earlier totals don’t count as entries.")
-                    }
-                }
-                Section("App Clip") {
-                    Button {
-                        nfc.write(url: settings.invocationUrl)
-                    } label: {
-                        Label("Write NFC Tag", systemImage: "wave.3.right")
-                    }
-                    ShareLink(item: settings.invocationUrl) {
-                        Label("Share App Clip Link", systemImage: "square.and.arrow.up")
+                        Text("Save before choosing Calculator in the App Clip. Mix +, −, × and ÷ freely. Pressing = at exactly the selected count sends the entries and shows the force value. Earlier totals don’t count as entries.")
                     }
                 }
                 Section {
@@ -108,9 +96,6 @@ struct PerformerEffectsView: View {
             }
             if let errorMessage {
                 Text(errorMessage).foregroundStyle(.red)
-            }
-            if let message = nfc.message {
-                Text(message)
             }
         }
         .disabled(isBusy)

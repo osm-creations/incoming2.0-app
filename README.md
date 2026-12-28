@@ -11,7 +11,7 @@ Open `Incoming2.xcworkspace` in Xcode. The shared schemes are `Incoming2` for th
 
 ## Perform
 
-The Clip opens to an editable note. Tap **Aa** while editing to use the first nonempty line of the note as the caller name. Further edits to that line carry through to the reveal. Tap **Aa** again to return to the previous name. In plain Notes, use **Tools → Use note as caller name**.
+The same tag opens a menu with **Incoming**, **Notes**, and **Calculator**. Choose **Incoming** to open the editable call note. Tap **Aa** while editing to use the first nonempty line of the note as the caller name. Further edits to that line carry through to the reveal. Tap **Aa** again to return to the previous name. In plain Notes, use **Tools → Use note as caller name**.
 
 With Inject enabled, press and hold the **checklist** icon next to **Aa** to preview the current Inject selection. The same checklist works with the keyboard closed. In plain Notes, choose **Tools → Inject** or tap **Get caller name**. If no Inject User ID is saved, **Tools → Inject** explains where to add it. **Use** selects the Inject name for this performance. **Close** preserves the current caller-name choice. These choices apply only to the active App Clip session.
 

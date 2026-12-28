@@ -2,7 +2,7 @@
 
 Open `Incoming2.xcworkspace`. Run the **Incoming2** scheme and sign in with a test performer account. Under **Settings → App Clip Settings**, save a force word such as `Rose` and a different caller name such as `Alex`. Start with a 5-second reveal delay and tap **Set & Save**. Tap **Copy Link**.
 
-To start the Clip, select the **IncomingClip** scheme, then **Product → Scheme → Edit Scheme → Run → Arguments**. Set the enabled environment variable `_XCAppClipURL` to the entire copied link. Call tags use compact links under `/c/`. If testing an older link, retain its full `?t=` query. Run on an iPhone simulator or test iPhone. Relaunch the Clip after changing performer settings to start a new session.
+To start the Clip, select the **IncomingClip** scheme, then **Product → Scheme → Edit Scheme → Run → Arguments**. Set the enabled environment variable `_XCAppClipURL` to the entire copied link. Existing tags use compact links under `/c/`. If testing an older signed link, retain its full `?t=` query. Run on an iPhone simulator or test iPhone. The menu should offer **Incoming**, **Notes** and **Calculator**. Choose **Incoming** for the call checks below. Relaunch the Clip and choose **Incoming** again after changing performer settings.
 
 | Check | Expected result |
 |---|---|
@@ -38,7 +38,7 @@ Save delays of 0 and 60 seconds in the performer app and reopen the same App Cli
 Use two test accounts. In the server's `wrangler.toml`, `PLAIN_PRESENTATION_ACCOUNT` selects the plain editor, name reveal and blue calculator. It is currently set to public User ID `105`.
 
 1. Sign in as `105`, save a note and caller name, and copy its App Clip link. Repeat with a second performer account, using a different note and caller name. If testing Inject, give each account its own Inject ID and set a distinct selection in each provider account.
-2. Open each link on the same iPhone in turn. Each note and caller name should match the performer who created the link. With Inject enabled, use **Tools → Inject** or **Get caller name** in plain Notes or hold the **checklist** in standard Notes to check that performer's selection. Tap **Tools → Use note as caller name** in plain Notes or **Aa** while editing in standard Notes to use that note’s first nonempty line.
+2. Open each link on the same iPhone in turn and choose **Incoming**. Each note and caller name should match the performer who created the link. With Inject enabled, use **Tools → Inject** or **Get caller name** in plain Notes or hold the **checklist** in standard Notes to check that performer's selection. Tap **Tools → Use note as caller name** in plain Notes or **Aa** while editing in standard Notes to use that note’s first nonempty line.
 3. Double-tap the note, press Volume Up, and wait for that performer’s saved delay. The link for `105` shows a black name on white. Tap to return. The other link shows the standard simulated incoming call.
 4. Clear the caller name or Inject ID on one account, save, and reopen both links. The other account should retain its own settings.
 
@@ -48,20 +48,16 @@ For App Review, provide a test login and complete App Clip link for each present
 
 Use a dedicated performer test account. All three experiences use the Incoming Clip bundle ID, `com.osmcreations.incoming2.Clip`, on `https://incoming2-0-server.incoming-osmcreations.workers.dev`.
 
-| Experience | Production experience URL prefix | Full URL to copy for TestFlight |
-|---|---|---|
-| Call | `/c` (existing registration) | Use **Copy Link** in App Clip Settings. Keep the complete existing URL, including any signed query. |
-| Calculator | `/calculator` | Open **Calculator → Share App Clip Link** and copy the URL ending in `/calculator/<token>`. |
-| Notes Peek | `/notes` | Open **Notes Peek → Share App Clip Link** and copy the URL ending in `/notes/<token>`. |
+For TestFlight, use one invocation entry with the performer's complete original `/c/` URL from **Settings → App Clip Settings → Copy Link**. Use the existing production registration and test an already-written tag. In the performer app, verify that **Copy Link** and **Write NFC Tag** appear only in **App Clip Settings**.
 
-Register the two new prefixes as Advanced App Clip Experiences for production NFC cards. In TestFlight, set the build’s three invocation entries to the three complete URLs copied from the updated app. Each link contains its own account-specific token. Earlier Calculator and Notes links under `/c/calculator/` and `/c/notes/` also work in the updated app.
+Choose **Calculator**, then scan the same tag again while Calculator is open. The menu should appear again. Repeat for **Notes** and **Incoming**, both from a fresh launch and with the full app installed. Previously issued direct links under `/calculator/`, `/notes/`, `/c/calculator/` and `/c/notes/` should still open their original effects.
 
-Open Calculator, then invoke the original Call tag while Calculator is still open. The configured Call note should replace Calculator. Follow with Notes Peek, then Calculator, confirming each link switches immediately. Repeat with the full app installed and with it removed, and try each URL from a fresh launch.
+Switch effects without scanning again. In either note editor, tap the back button. In Calculator, open the options menu and tap **Back to Menu**. Each choice should start a fresh session for the original tag’s performer.
 
 Run these checks for both accounts with the updated app and Clip. Account `105` uses the plain note editor and a calculator with blue, rectangular keys. Other accounts use the standard editor and round calculator keys. Both presentations share the same entry and reveal behavior.
 
 For both peeks, a quick tap should leave the screen black. Hold one finger still for 0.3 seconds to reveal the entry, then lift it to hide the entry immediately. Try scrolling a long entry while holding. Switch apps during a hold and verify that the screen stays black on return until a new hold. Swipe down with two fingers to exit.
 
-1. Open **Calculator**, set **Number of entries** to `3` and **Force value** to `123456`, then tap **Save Calculator Settings** before opening the spectator link. On the performer iPhone, choose **Show Black Screen** and press and hold to reveal. On the spectator iPhone, enter `8 ÷ 2 =`. The display should show `4` and the performer screen should stay blank. Continue with `× 5 =`. The calculator should display `123,456` and the performer should see `8`, `2` and `5` in order. Swipe down with two fingers to return. Repeat with four entries and `10 + 4 = − 2 × 3 =` after saving and reopening the same link. AC clears an unfinished round.
-2. Open **Notes Peek** and launch its own link on the spectator iPhone. Tap **Open Shared Note** after reading the sharing notice. Enter a short phrase, edit it, and then delete it. On the performer iPhone, tap **Show Black Screen** and press and hold to reveal. The text should follow each edit, including deletion. A second performer account should only see entries made using its own link.
-3. Open the original calling tag on the spectator iPhone. Double-tap the note, press Volume Up, wait for the configured delay, then slide to answer. Check the elapsed-time display and that **Call Ended** appears after three seconds before Notes returns.
+1. Open **Calculator**, set **Number of entries** to `3` and **Force value** to `123456`, then tap **Save Calculator Settings**. On the performer iPhone, choose **Show Black Screen** and press and hold to reveal. On the spectator iPhone, scan the original tag, choose **Calculator** and enter `8 ÷ 2 =`. The display should show `4` and the performer screen should stay blank. Continue with `× 5 =`. The calculator should display `123,456` and the performer should see `8`, `2` and `5` in order. Swipe down with two fingers to return. Repeat with four entries and `10 + 4 = − 2 × 3 =` after saving and choosing **Calculator** again from the same link. AC clears an unfinished round.
+2. Open **Notes Peek** on the performer iPhone. On the spectator iPhone, scan the same tag and choose **Notes**. Tap **Open Shared Note** after reading the sharing notice. Enter a short phrase, edit it, and then delete it. On the performer iPhone, tap **Show Black Screen** and press and hold to reveal. The text should follow each edit, including deletion. A second performer account should only see entries made using its own link.
+3. Scan the same tag on the spectator iPhone and choose **Incoming**. Double-tap the note, press Volume Up, wait for the configured delay, then slide to answer. Check the elapsed-time display and that **Call Ended** appears after three seconds before the call note returns.

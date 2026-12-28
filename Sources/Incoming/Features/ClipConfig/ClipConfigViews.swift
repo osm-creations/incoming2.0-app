@@ -78,7 +78,7 @@ struct PrimaryClipSettingsView: View {
                                             .stroke(Color.white.opacity(0.10), lineWidth: 1)
                                     )
 
-                                Text("This text appears when the App Clip opens Notes.")
+                                Text("This text appears in the note when you choose Incoming in the App Clip.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
 

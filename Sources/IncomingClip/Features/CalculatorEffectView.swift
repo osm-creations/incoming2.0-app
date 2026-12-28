@@ -4,6 +4,7 @@ struct CalculatorEffectView: View {
     let forceValue: String?
     let operandCount: Int
     let usesPlainPresentation: Bool
+    let onMenu: (() -> Void)?
     let onCapture: ([String]) -> Void
 
     @State private var calculator = EffectCalculator()
@@ -124,6 +125,9 @@ struct CalculatorEffectView: View {
                 Label("Basic", systemImage: "checkmark")
                 Button { UIPasteboard.general.string = calculator.display } label: {
                     Label("Copy Result", systemImage: "doc.on.doc")
+                }
+                if let onMenu {
+                    Button(action: onMenu) { Label("Back to Menu", systemImage: "chevron.backward") }
                 }
             } label: {
                 if usesPlainPresentation {

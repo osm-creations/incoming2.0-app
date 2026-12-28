@@ -15,8 +15,15 @@ struct IncomingInvocationView<Idle: View>: View {
     var body: some View {
         Group {
             if let launch {
-                SpectatorSessionView(route: launch.route, onReturn: canReturn ? { self.launch = nil } : nil)
-                    .id(launch.id)
+                let onReturn: (() -> Void)? = canReturn ? { self.launch = nil } : nil
+                Group {
+                    if case .call(let invocation)? = launch.route {
+                        ClipMenuView(invocation: invocation, onReturn: onReturn)
+                    } else {
+                        SpectatorSessionView(route: launch.route, onReturn: onReturn, onMenu: nil)
+                    }
+                }
+                .id(launch.id)
             } else {
                 idle()
             }
@@ -30,13 +37,14 @@ struct IncomingInvocationView<Idle: View>: View {
     }
 }
 
-private struct SpectatorSessionView: View {
+struct SpectatorSessionView: View {
     let route: SpectatorInvocation?
     let onReturn: (() -> Void)?
+    let onMenu: (() -> Void)?
     @StateObject private var coordinator = ClipCoordinator()
 
     var body: some View {
-        ClipRootView()
+        ClipRootView(onMenu: onMenu)
             .environmentObject(coordinator)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let onReturn {
@@ -55,13 +63,14 @@ private struct SpectatorSessionView: View {
 }
 
 struct ClipRootView: View {
+    let onMenu: (() -> Void)?
     @EnvironmentObject var coordinator: ClipCoordinator
 
     var body: some View {
         Group {
             switch coordinator.state {
             case .effect(let invocation):
-                ClipEffectHost(invocation: invocation).id(invocation.id)
+                ClipEffectHost(invocation: invocation, onMenu: onMenu)
 
             case .awaitingInvocation:
                 LaunchPlaceholderView()
@@ -74,6 +83,7 @@ struct ClipRootView: View {
             case .notes(let text, let session):
                 NotesReplicaView(
                     initialText: text,
+                    onBack: onMenu,
                     usesNoteAsCallerName: Binding(
                         get: { coordinator.usesNoteAsCallerName },
                         set: { coordinator.setUsesNoteAsCallerName($0, session: session) }
@@ -111,11 +121,12 @@ struct ClipRootView: View {
             case .expired:
                 MessageView(
                     title: "Session Ended",
-                    message: "Scan the Incoming tag again to restart the experience."
+                    message: "Scan the Incoming tag again to restart the experience.",
+                    onMenu: onMenu
                 )
 
             case .error(let message):
-                MessageView(title: "Unavailable", message: message)
+                MessageView(title: "Unavailable", message: message, onMenu: onMenu)
             }
         }
         .animation(.easeInOut(duration: 0.22), value: stateKey)
@@ -123,7 +134,7 @@ struct ClipRootView: View {
 
     private var stateKey: String {
         switch coordinator.state {
-        case .effect(let invocation): return invocation.id
+        case .effect(let invocation): return invocation.effect.rawValue
         case .awaitingInvocation: return "waiting"
         case .loading: return "loading"
         case .notes: return "notes"
@@ -191,6 +202,7 @@ struct LaunchPlaceholderView: View {
 private struct MessageView: View {
     let title: String
     let message: String
+    let onMenu: (() -> Void)?
 
     var body: some View {
         ZStack {
@@ -200,6 +212,7 @@ private struct MessageView: View {
                 Text(message)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                if let onMenu { Button("Back to Menu", action: onMenu) }
             }
             .padding(30)
         }

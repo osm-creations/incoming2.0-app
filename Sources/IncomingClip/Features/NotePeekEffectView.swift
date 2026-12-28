@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NotePeekEffectView: View {
     let usesPlainPresentation: Bool
+    let onMenu: (() -> Void)?
     let onTextChange: (String) -> Void
     @State private var text = ""
     @State private var opened = false
@@ -11,6 +12,7 @@ struct NotePeekEffectView: View {
             IncomingNotesView(
                 initialText: "",
                 externalText: Binding(get: { text }, set: update),
+                onBack: onMenu,
                 usesPlainPresentation: usesPlainPresentation
             )
         } else {
@@ -24,6 +26,7 @@ struct NotePeekEffectView: View {
                 Button("Open Shared Note") { opened = true }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
+                if let onMenu { Button("Back to Menu", action: onMenu) }
             }
             .frame(maxWidth: 320)
             .padding(24)

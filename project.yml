@@ -14,7 +14,7 @@ settings:
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     GENERATE_INFOPLIST_FILE: NO
-    CURRENT_PROJECT_VERSION: 30
+    CURRENT_PROJECT_VERSION: 31
     MARKETING_VERSION: 2.1.0
 
 targets:
@@ -26,7 +26,6 @@ targets:
       - path: Sources/IncomingClip
         excludes:
           - App/IncomingClipApp.swift
-          - Features/ClipMenuView.swift
           - Info.plist
           - IncomingClip.entitlements
       - path: Sources/Incoming

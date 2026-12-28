@@ -12,10 +12,26 @@ enum SpectatorEffect: String {
     case calculator, notes
 }
 
-struct EffectInvocation: Equatable, Identifiable {
+struct EffectInvocation: Equatable, Encodable {
     let effect: SpectatorEffect
-    let token: String
-    var id: String { effect.rawValue + "/" + token }
+    private let shortToken: String?
+    private let invocation: ClipInvocation?
+
+    // The effect goes in the API path. The body carries either an older
+    // effect-specific token or the complete original Incoming credentials.
+    private enum CodingKeys: String, CodingKey { case shortToken, invocation }
+
+    init(effect: SpectatorEffect, token: String) {
+        self.effect = effect
+        self.shortToken = token
+        self.invocation = nil
+    }
+
+    init(effect: SpectatorEffect, invocation: ClipInvocation) {
+        self.effect = effect
+        self.shortToken = nil
+        self.invocation = invocation
+    }
 }
 
 enum SpectatorInvocation: Equatable {

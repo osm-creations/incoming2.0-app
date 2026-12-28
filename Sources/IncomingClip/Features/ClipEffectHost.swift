@@ -40,7 +40,7 @@ private final class EffectCapture: ObservableObject {
         pending = nil
         do {
             let result: EffectBootstrap = try await APIClient.shared.request(
-                path("bootstrap"), method: "POST", body: AnyEncodable(["shortToken": invocation.token])
+                path("bootstrap"), method: "POST", body: AnyEncodable(invocation)
             )
             try Task.checkCancellation()
             bootstrap = result
@@ -90,8 +90,10 @@ private final class EffectCapture: ObservableObject {
 struct ClipEffectHost: View {
     @StateObject private var capture: EffectCapture
     @Environment(\.scenePhase) private var scenePhase
+    private let onMenu: (() -> Void)?
 
-    init(invocation: EffectInvocation) {
+    init(invocation: EffectInvocation, onMenu: (() -> Void)?) {
+        self.onMenu = onMenu
         _capture = StateObject(wrappedValue: EffectCapture(invocation))
     }
 
@@ -104,10 +106,11 @@ struct ClipEffectHost: View {
                         CalculatorEffectView(
                             forceValue: data.forceValue,
                             operandCount: data.operandCount ?? 3,
-                            usesPlainPresentation: data.usesPlainPresentation == true
+                            usesPlainPresentation: data.usesPlainPresentation == true,
+                            onMenu: onMenu
                         ) { capture.enqueue(operands: $0) }
                     case .notes:
-                        NotePeekEffectView(usesPlainPresentation: data.usesPlainPresentation == true) {
+                        NotePeekEffectView(usesPlainPresentation: data.usesPlainPresentation == true, onMenu: onMenu) {
                             capture.enqueue(note: $0)
                         }
                     }
@@ -132,6 +135,7 @@ struct ClipEffectHost: View {
                 VStack(spacing: 12) {
                     Text(error)
                     Button("Try Again") { Task { await capture.open() } }
+                    if let onMenu { Button("Back to Menu", action: onMenu) }
                 }
                 .padding()
             } else {

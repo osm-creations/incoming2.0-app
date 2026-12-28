@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NotesReplicaView: View {
     let initialText: String
+    let onBack: (() -> Void)?
     @Binding var usesNoteAsCallerName: Bool
     let canFetchSelection: Bool
     let fetchSelection: () async throws -> String
@@ -27,6 +28,7 @@ struct NotesReplicaView: View {
     var body: some View {
         IncomingNotesView(
             initialText: initialText,
+            onBack: onBack,
             onDoubleTap: onDoubleTap,
             usesNoteAsCallerName: $usesNoteAsCallerName,
             onGetCallerName: canFetchSelection ? { isLookingUp = true } : nil,
