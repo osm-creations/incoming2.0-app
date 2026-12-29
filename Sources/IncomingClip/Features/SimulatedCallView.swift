@@ -4,6 +4,7 @@ import SwiftUI
 struct SimulatedCallView: View {
     let caller: String
     let session: ClipSession
+    let screenshot: CGImage?
     let onEnd: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -31,7 +32,15 @@ struct SimulatedCallView: View {
             let sliderWidth = width * 0.835
 
             ZStack(alignment: .top) {
-                CallBackdrop()
+                if let screenshot {
+                    CallScreenshotView(image: screenshot)
+                        .blur(radius: 28, opaque: true)
+                        .overlay(Color.black.opacity(0.48))
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                } else {
+                    CallBackdrop()
+                }
 
                 VStack(spacing: width * 0.007) {
                     callStatus

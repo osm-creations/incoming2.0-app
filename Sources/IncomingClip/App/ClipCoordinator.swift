@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import SwiftUI
 
@@ -7,6 +8,7 @@ final class ClipCoordinator: ObservableObject {
         case effect(EffectInvocation)
         case awaitingInvocation
         case loading
+        case chooseBackdrop(text: String, session: ClipSession)
         case notes(text: String, session: ClipSession)
         case black(text: String, session: ClipSession)
         case call(text: String, session: ClipSession)
@@ -19,6 +21,7 @@ final class ClipCoordinator: ObservableObject {
     @Published private(set) var usesPlainPresentation = false
     @Published private(set) var usesNoteAsCallerName = false
     private(set) var revealDelaySeconds = RevealDelay.defaultSeconds
+    private(set) var screenshot: CGImage?
     private var configuredName: String?
     private var selectedName: String?
     private var usesLegacyNoteName = false
@@ -30,6 +33,7 @@ final class ClipCoordinator: ObservableObject {
         currentInvocation = requestId
         lastStatusUpdate = nil
         revealDelaySeconds = RevealDelay.defaultSeconds
+        screenshot = nil
         configuredName = nil
         selectedName = nil
         usesNoteAsCallerName = false
@@ -62,7 +66,12 @@ final class ClipCoordinator: ObservableObject {
             hasInjectUserId = data.configuration.hasInjectUserId == true
             usesPlainPresentation = data.configuration.usesPlainPresentation == true
             usesLegacyNoteName = data.configuration.hasInjectUserId == nil
-            state = .notes(text: data.configuration.staticText ?? "", session: data.session)
+            let text = data.configuration.staticText ?? ""
+            if data.configuration.screenshotEnabled == true && !usesPlainPresentation {
+                state = .chooseBackdrop(text: text, session: data.session)
+            } else {
+                state = .notes(text: text, session: data.session)
+            }
         } catch APIClientError.server(let status, let code, _) where status == 401 || code == "SESSION_EXPIRED" {
             guard currentInvocation == requestId else { return }
             state = .expired
@@ -70,6 +79,13 @@ final class ClipCoordinator: ObservableObject {
             guard currentInvocation == requestId else { return }
             state = .error(error.localizedDescription)
         }
+    }
+
+    func chooseBackdrop(_ image: CGImage?, session: ClipSession) {
+        // Skip or a new invocation can finish while an image is still loading.
+        guard case .chooseBackdrop(let text, let active) = state, active.id == session.id else { return }
+        screenshot = image
+        state = .notes(text: text, session: active)
     }
 
     func fetchSelection(session: ClipSession) async throws -> String {

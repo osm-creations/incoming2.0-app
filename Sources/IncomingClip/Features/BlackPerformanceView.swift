@@ -6,6 +6,7 @@ import UIKit
 @MainActor
 struct BlackPerformanceView: View {
     let delaySeconds: Int
+    let screenshot: CGImage?
     let onReveal: () -> Void
     let onReturnToNote: () -> Void
 
@@ -13,7 +14,14 @@ struct BlackPerformanceView: View {
     @StateObject private var trigger = VolumeRevealTrigger()
 
     var body: some View {
-        BlackGestureSurface(onReturn: returnToNote)
+        BlackGestureSurface(hasScreenshot: screenshot != nil, onReturn: returnToNote)
+            .background {
+                if let screenshot, scenePhase == .active {
+                    CallScreenshotView(image: screenshot)
+                } else {
+                    Color.black
+                }
+            }
             .ignoresSafeArea()
             .statusBarHidden(true)
             .persistentSystemOverlays(.hidden)
@@ -39,15 +47,16 @@ struct BlackPerformanceView: View {
 }
 
 private struct BlackGestureSurface: UIViewRepresentable {
+    let hasScreenshot: Bool
     let onReturn: () -> Void
 
     func makeUIView(context: Context) -> Surface {
         let view = Surface()
-        view.backgroundColor = .black
+        view.backgroundColor = .clear
         view.isMultipleTouchEnabled = true
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "performance.blackScreen"
-        view.accessibilityLabel = "Black screen"
+        view.accessibilityLabel = hasScreenshot ? "Screenshot" : "Black screen"
         view.accessibilityHint = "Use the escape gesture to return to the note."
         let swipe = UISwipeGestureRecognizer(target: view, action: #selector(Surface.swipedDown))
         swipe.numberOfTouchesRequired = 2

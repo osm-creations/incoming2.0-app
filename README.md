@@ -11,11 +11,17 @@ Open `Incoming2.xcworkspace` in Xcode. The shared schemes are `Incoming2` for th
 5. For a simulated call, open **Settings → App Clip Settings → Call Audio**. Choose an MP3, M4A, WAV or other audio file your iPhone can decode, up to 10 seconds. The app converts it to a mono WAV for playback before uploading. You can replace or remove it here.
 6. In the **App Clip Link** card, choose **Copy Link** or **Write NFC Tag**. New tags use a compact link for this performer. On an updated App Clip you can also open tags written by older versions.
 
-The plain account shows **Incoming only** in Settings. It opens the call note directly and uses a name reveal. Effect selection, call audio, Notes Peek and Calculator are available on the full account.
+The plain account shows **Incoming only** in Settings. It opens the call note directly and uses a name reveal. Full accounts also have Effect Selection, Call Audio, Screenshot Background, Notes Peek and Calculator.
 
 ## Perform
 
-**Notes** opens the editor directly. Turn on **Share edits with performer** to share the current text and subsequent changes. Switching it off clears the shared copy and keeps further edits on the device.
+**Notes** opens privately. Tap the pen to draw, undo a stroke with the curved arrow and tap the checkmark to finish. To share the text, drawing and following edits, tap the top Share icon and confirm. It turns yellow while sharing. Tap it again to stop and clear the shared copy. When drawing, sharing controls are in the ellipsis menu.
+
+**Calculator** uses the entry count and force value saved under **Settings → App Clip Settings → Calculator**. Pressing equals at the saved count reveals the force and shares the entered numbers.
+
+**Black Screen / Peek Screen** on the performer’s home screen shows the latest active Notes or Calculator session. Hold to reveal and release to hide. Swipe down with two fingers to exit.
+
+**Screenshot Background** in App Clip Settings lets the participant paste a screenshot when opening Incoming. The image stays on the participant’s device for that session. It replaces the black screen and appears blurred during the call. Choose **Skip** for the default backgrounds.
 
 **Incoming** opens the editable call note. Tap **Aa** while editing to use the first nonempty line of the note as the caller name. Further edits to that line carry through to the reveal. Tap **Aa** again to return to the previous name. In plain Notes, use **Tools → Use note as caller name**.
 

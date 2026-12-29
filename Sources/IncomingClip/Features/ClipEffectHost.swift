@@ -11,6 +11,7 @@ private struct CaptureUpdate: Encodable {
     var revision: Int
     var operands: [String]?
     var note: String?
+    var drawing: NoteDrawing?
 }
 
 private struct CaptureResponse: Decodable { let saved: Bool }
@@ -49,10 +50,10 @@ private final class EffectCapture: ObservableObject {
         }
     }
 
-    func enqueue(operands: [String]? = nil, note: String? = nil) {
+    func enqueue(operands: [String]? = nil, note: String? = nil, drawing: NoteDrawing? = nil) {
         guard bootstrap != nil, !needsNewSession else { return }
         revision += 1
-        pending = CaptureUpdate(revision: revision, operands: operands, note: note)
+        pending = CaptureUpdate(revision: revision, operands: operands, note: note, drawing: drawing)
         if !sending { Task { await flush() } }
     }
 
@@ -111,7 +112,7 @@ struct ClipEffectHost: View {
                         ) { capture.enqueue(operands: $0) }
                     case .notes:
                         NotePeekEffectView(usesPlainPresentation: data.usesPlainPresentation == true, onMenu: onMenu) {
-                            capture.enqueue(note: $0)
+                            capture.enqueue(note: $0, drawing: $1)
                         }
                     }
                 }

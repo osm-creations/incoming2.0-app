@@ -3,27 +3,33 @@ import SwiftUI
 struct NotePeekEffectView: View {
     let usesPlainPresentation: Bool
     let onMenu: (() -> Void)?
-    let onTextChange: (String) -> Void
+    let onNoteChange: (String, NoteDrawing?) -> Void
     @State private var text = ""
+    @State private var drawing: NoteDrawing?
     @State private var sharing = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            IncomingNotesView(
-                initialText: "",
-                externalText: Binding(get: { text }, set: update),
-                onBack: onMenu,
-                usesPlainPresentation: usesPlainPresentation
-            )
-            Toggle("Share edits with performer", isOn: $sharing)
-                .font(.subheadline)
-                .tint(IncomingTheme.accent)
-                .padding(.horizontal, 22)
-                .frame(minHeight: 44)
-                .onChange(of: sharing) { _, enabled in
-                    onTextChange(enabled ? text : "")
-                }
-        }
+        IncomingNotesView(
+            initialText: "",
+            externalText: Binding(get: { text }, set: update),
+            onBack: onMenu,
+            peek: NotePeekControls(
+                drawing: Binding(get: { drawing }, set: updateDrawing),
+                sharing: Binding(get: { sharing }, set: updateSharing)
+            ),
+            usesPlainPresentation: usesPlainPresentation
+        )
+    }
+
+    private func updateSharing(_ enabled: Bool) {
+        guard enabled != sharing else { return }
+        sharing = enabled
+        onNoteChange(enabled ? text : "", enabled ? drawing : nil)
+    }
+
+    private func updateDrawing(_ value: NoteDrawing?) {
+        drawing = value
+        if sharing { onNoteChange(text, value) }
     }
 
     private func update(_ newValue: String) {
@@ -41,6 +47,6 @@ struct NotePeekEffectView: View {
         }
         guard value != text else { return }
         text = value
-        if sharing { onTextChange(value) }
+        if sharing { onNoteChange(value, drawing) }
     }
 }

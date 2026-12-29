@@ -5,6 +5,7 @@ struct DashboardView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var clearMessage: String?
+    @State private var showingPeek = false
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,9 @@ struct DashboardView: View {
             .navigationBarHidden(true)
         }
         .tint(IncomingTheme.accent)
+        .fullScreenCover(isPresented: $showingPeek) {
+            PerformerPeekView()
+        }
     }
 
     private var header: some View {
@@ -62,17 +66,15 @@ struct DashboardView: View {
                 ? AnyLayout(VStackLayout(spacing: 14))
                 : AnyLayout(HStackLayout(spacing: 14))
             if session.user?.usesPlainPresentation != true {
-                row {
-                    ForEach(PerformerEffect.allCases) { effect in
-                        NavigationLink {
-                            PerformerEffectsView(effect: effect).id(effect)
-                        } label: {
-                            Label(effect.title, systemImage: effect.symbol)
-                        }
-                        .accessibilityIdentifier("dashboard." + effect.rawValue)
-                    }
+                Button {
+                    showingPeek = true
+                } label: {
+                    Label("Black Screen / Peek Screen", systemImage: "eye.fill")
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 8)
                 }
                 .buttonStyle(IncomingButtonStyle(prominent: false))
+                .accessibilityIdentifier("dashboard.peek")
             }
 
             row {

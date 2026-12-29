@@ -155,7 +155,8 @@ struct PrimaryClipSettingsView: View {
                         }
 
                         if data.config.usesPlainPresentation != true && session.user?.usesPlainPresentation != true {
-                            ClipPreferencesView(section: .callAudio)
+                            ClipPreferencesView(section: .callSettings)
+                            CalculatorSettingsCard()
                         }
 
                         IncomingCard {

@@ -16,6 +16,13 @@ enum ClipChoice: String, Codable, CaseIterable, Identifiable, Sendable {
 struct ClipPreferences: Decodable, Sendable {
     let effects: [ClipChoice]
     let audioDurationMs: Int?
+    let screenshotEnabled: Bool?
+}
+
+struct NoteDrawing: Codable, Equatable, Sendable {
+    var aspectRatio: Double
+    // A stroke is a list of [x, y] pairs in thousandths of the canvas size.
+    var strokes: [[[Int]]]
 }
 
 enum RevealDelay {
@@ -104,6 +111,7 @@ struct ClipSession: Codable { let id: String; let token: String; let expiresAt: 
 struct SpectatorConfiguration: Decodable {
     let callerName: String?
     let hasInjectUserId: Bool?
+    let screenshotEnabled: Bool?
     let revealDelaySeconds: Int?
     let usesPlainPresentation: Bool?
     let name: String

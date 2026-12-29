@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 @MainActor
 struct ClipPreferencesView: View {
     enum Placement {
-        case effects, callAudio
+        case effects, callSettings
     }
 
     let section: Placement
@@ -13,6 +13,8 @@ struct ClipPreferencesView: View {
     @State private var preferences: ClipPreferences?
     @State private var selection: [ClipChoice] = []
     @State private var pickingAudio = false
+    @State private var pendingScreenshot: Bool?
+    @State private var screenshotError: String?
     @State private var progress: String?
     @State private var feedback: String?
     @State private var errorMessage: String?
@@ -23,10 +25,51 @@ struct ClipPreferencesView: View {
         Group {
             switch section {
             case .effects: effectSelection
-            case .callAudio: audioCard
+            case .callSettings:
+                audioCard
+                if let preferences {
+                    screenshotCard(enabled: preferences.screenshotEnabled == true)
+                }
             }
         }
-        .disabled(progress != nil)
+        .disabled(progress != nil || pendingScreenshot != nil)
+    }
+
+    private func screenshotCard(enabled: Bool) -> some View {
+        IncomingCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Toggle(isOn: Binding(
+                    get: { pendingScreenshot ?? enabled },
+                    set: { value in
+                        pendingScreenshot = value
+                        Task { await saveScreenshotPreference(value) }
+                    }
+                )) {
+                    Label("Screenshot Background", systemImage: "photo")
+                        .font(.headline)
+                }
+                .accessibilityIdentifier("settings.screenshotBackground")
+                Text("Incoming will ask to paste a screenshot on the App Clip device. It replaces the black screen and blurs during the call. The image stays on that device.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let screenshotError {
+                    Text(screenshotError).foregroundStyle(.red)
+                }
+            }
+        }
+    }
+
+    private func saveScreenshotPreference(_ enabled: Bool) async {
+        screenshotError = nil
+        defer { pendingScreenshot = nil }
+        do {
+            let updated: ClipPreferences = try await session.authenticated(
+                path, method: "PATCH", body: AnyEncodable(["screenshotEnabled": enabled])
+            )
+            preferences = updated
+        } catch {
+            screenshotError = error.localizedDescription
+        }
     }
 
     private var effectSelection: some View {
@@ -54,7 +97,7 @@ struct ClipPreferencesView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Label("Call Audio", systemImage: "waveform")
                     .font(.headline)
-                Text("Choose an MP3, M4A, WAV or other supported audio file up to 10 seconds long.")
+                Text("Up to 10 seconds. Choose \(AnswerAudioFile.extensionList) or another audio format supported by this iPhone.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if let preferences {
@@ -151,11 +194,12 @@ struct ClipPreferencesView: View {
                 selection = updated.effects
                 feedback = "Effects saved."
             case .upload(let url):
-                progress = "Uploading audio…"
+                progress = "Preparing audio…"
                 let audio = try await Task.detached(priority: .userInitiated) {
                     try AnswerAudioFile.convert(url)
                 }.value
                 guard session.user?.id == owner else { return }
+                progress = "Uploading audio…"
                 updated = try await session.authenticated(
                     path, method: "PATCH", body: AnyEncodable(["audio": audio])
                 )
@@ -174,18 +218,22 @@ struct ClipPreferencesView: View {
 
 private enum AnswerAudioFile {
     // Include common extensions explicitly for providers that supply a specific file type.
-    static let contentTypes: [UTType] = [.audio, .mp3, .mpeg4Audio, .wav, .aiff] +
-        ["aac", "caf", "flac", "aifc", "amr", "ac3", "opus"].compactMap { UTType(filenameExtension: $0) }
+    private static let extensions = [
+        "mp3", "m4a", "wav", "aac", "aif", "aiff", "aifc", "caf", "flac", "amr", "ac3", "opus"
+    ]
+    static let extensionList = extensions.map { "." + $0 }.joined(separator: ", ")
+    static let contentTypes: [UTType] = [.audio] + extensions.compactMap { UTType(filenameExtension: $0) }
 
     private static let sampleRate = 16_000
     private static let maxSeconds = 10
 
     private enum AudioError: LocalizedError {
-        case invalid, tooLong
+        case unavailable, invalid, tooLong
 
         var errorDescription: String? {
             switch self {
-            case .invalid: "Choose an audio file that this iPhone can decode, such as MP3, M4A or WAV."
+            case .unavailable: "Download the recording in Files, then choose it again."
+            case .invalid: "This recording couldn’t be decoded. Try exporting it as .mp3, .m4a or .wav."
             case .tooLong: "Choose an audio file up to 10 seconds long."
             }
         }
@@ -195,6 +243,19 @@ private enum AnswerAudioFile {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
+        // Give Files providers a chance to finish downloading before opening the stream.
+        var result: Result<Data, Error>?
+        var coordinationError: NSError?
+        NSFileCoordinator(filePresenter: nil).coordinate(
+            readingItemAt: url, options: .withoutChanges, error: &coordinationError
+        ) { localURL in
+            result = Result { try decode(localURL) }
+        }
+        guard coordinationError == nil, let result else { throw AudioError.unavailable }
+        return try result.get()
+    }
+
+    private static func decode(_ url: URL) throws -> Data {
         guard let file = try? AVAudioFile(forReading: url) else { throw AudioError.invalid }
         let source = file.processingFormat
         guard source.channelCount > 0, source.sampleRate.isFinite, source.sampleRate > 0,
@@ -210,39 +271,70 @@ private enum AnswerAudioFile {
         // MP3 and AAC can contain encoder padding at either end. Count the decoded
         // frames, allow up to two compressed packets, and cap playback at 10 seconds.
         let format = file.fileFormat.streamDescription.pointee
-        let padding = format.mFormatID == kAudioFormatLinearPCM
+        let expectedFrames = file.length
+        let isPCM = format.mFormatID == kAudioFormatLinearPCM
+        let padding = isPCM
             ? 0 : min(Double(format.mFramesPerPacket) * 2, source.sampleRate * 0.1)
         let frameLimit = source.sampleRate * Double(maxSeconds) + padding
         let byteLimit = sampleRate * maxSeconds * MemoryLayout<Int16>.size
         var framesRead = 0
         var pcm = Data()
-        var readError: Error?
+        var reachedEnd = false
+        var readError: AudioError?
         while true {
             output.frameLength = 0
             var conversionError: NSError?
             let status = converter.convert(to: output, error: &conversionError) { requested, state in
-                do {
-                    try file.read(into: input, frameCount: min(requested, input.frameCapacity))
-                    framesRead += Int(input.frameLength)
-                    guard Double(framesRead) <= frameLimit else { throw AudioError.tooLong }
-                    if input.frameLength > 0 {
-                        state.pointee = .haveData
-                        return input
-                    }
-                } catch {
-                    readError = error
-                }
                 state.pointee = .endOfStream
-                return nil
+                guard !reachedEnd, readError == nil else { return nil }
+                var count = min(requested, input.frameCapacity)
+                // Bound the last read even for short recordings. Compressed file lengths
+                // can be estimates, so allow the decoder to yield more frames past the hint.
+                let remaining = expectedFrames - Int64(framesRead)
+                if remaining > 0 {
+                    count = min(count, AVAudioFrameCount(clamping: remaining))
+                } else if isPCM {
+                    return nil
+                }
+                input.frameLength = 0
+                do {
+                    try file.read(into: input, frameCount: count)
+                } catch {
+                    // Some compressed readers report eofErr rather than a zero-frame read.
+                    // Drain the converter so the final partial buffer is preserved.
+                    let readStatus = error as NSError
+                    guard readStatus.domain == NSOSStatusErrorDomain, readStatus.code == -39,
+                          !isPCM else {
+                        readError = .invalid
+                        return nil
+                    }
+                    reachedEnd = true
+                    // Some codecs deliver their final frames with EOF. Never reuse a stale buffer.
+                    guard input.frameLength > 0, file.framePosition - Int64(framesRead) == Int64(input.frameLength)
+                    else { return nil }
+                }
+                guard input.frameLength > 0 else {
+                    reachedEnd = true
+                    return nil
+                }
+                framesRead += Int(input.frameLength)
+                guard Double(framesRead) <= frameLimit else {
+                    readError = .tooLong
+                    return nil
+                }
+                state.pointee = .haveData
+                return input
             }
             if let readError { throw readError }
-            if let conversionError { throw conversionError }
-            guard status != .error, let samples = output.int16ChannelData else { throw AudioError.invalid }
+            guard conversionError == nil, status != .error, let samples = output.int16ChannelData else {
+                throw AudioError.invalid
+            }
             let byteCount = min(Int(output.frameLength) * MemoryLayout<Int16>.size, byteLimit - pcm.count)
             pcm.append(contentsOf: UnsafeRawBufferPointer(start: samples[0], count: byteCount))
             if status == .endOfStream { break }
             guard output.frameLength > 0 else { throw AudioError.invalid }
         }
+        if isPCM && Int64(framesRead) != expectedFrames { throw AudioError.invalid }
         guard !pcm.isEmpty else { throw AudioError.invalid }
         return wav(pcm)
     }

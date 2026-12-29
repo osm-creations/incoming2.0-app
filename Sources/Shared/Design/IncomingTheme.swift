@@ -70,6 +70,11 @@ struct IncomingButtonStyle: ButtonStyle {
     }
 }
 
+struct NotePeekControls {
+    @Binding var drawing: NoteDrawing?
+    @Binding var sharing: Bool
+}
+
 /// Editable Notes surface shared by the performer and spectator interfaces.
 @MainActor
 struct IncomingNotesView: View {
@@ -81,6 +86,7 @@ struct IncomingNotesView: View {
     let onGetCallerName: (() -> Void)?
     let isFetchingCallerName: Bool
     let showsSystemShare: Bool
+    let peek: NotePeekControls?
     let usesPlainPresentation: Bool
 
     @State private var localText: String
@@ -89,6 +95,8 @@ struct IncomingNotesView: View {
     private var noteText: String { editableText.wrappedValue }
     @State private var openedAt = Date()
     @State private var showsInjectSetup = false
+    @State private var isDrawing = false
+    @State private var asksToShare = false
     @StateObject private var editor = NoteEditorController()
 
     init(
@@ -102,6 +110,7 @@ struct IncomingNotesView: View {
         onGetCallerName: (() -> Void)? = nil,
         isFetchingCallerName: Bool = false,
         showsSystemShare: Bool = false,
+        peek: NotePeekControls? = nil,
         usesPlainPresentation: Bool
     ) {
         self.showsSave = showsSave
@@ -112,6 +121,7 @@ struct IncomingNotesView: View {
         self.onGetCallerName = onGetCallerName
         self.isFetchingCallerName = isFetchingCallerName
         self.showsSystemShare = showsSystemShare
+        self.peek = peek
         self.usesPlainPresentation = usesPlainPresentation
         self.externalText = externalText
         _localText = State(initialValue: initialText)
@@ -129,6 +139,12 @@ struct IncomingNotesView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(false)
+        .alert("Share this note with the performer?", isPresented: $asksToShare) {
+            Button("Share") { peek?.sharing = true }
+            Button("Keep Private", role: .cancel) {}
+        } message: {
+            Text("The performer will see your text, drawings and edits live. Tap Share again to stop and clear their copy.")
+        }
     }
 
     private func standardNotes(bottomSafeInset: CGFloat) -> some View {
@@ -136,27 +152,51 @@ struct IncomingNotesView: View {
             notesTopBar
                 .padding(.horizontal, 20)
 
-            Text(openedAt.formatted(date: .long, time: .shortened))
-                .font(.subheadline)
-                .foregroundStyle(Color(white: 0.56))
-                .padding(.top, 9)
-
-            IncomingNoteTextView(
-                text: editableText, editor: editor,
-                onDoubleTap: onDoubleTap
-            )
-            .padding(.horizontal, 28)
-            .padding(.top, 5)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if editor.isEditing {
-                editingTools
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 10)
+            if isDrawing, let peek {
+                NoteDrawingPad(drawing: peek.$drawing)
+                    .overlay(alignment: .bottomLeading) {
+                        Button(action: finishEditing) {
+                            Image(systemName: "pencil.tip")
+                                .font(.system(size: 44))
+                                .frame(width: 74, height: 74)
+                                .contentShape(Circle())
+                        }
+                        .noteControlBackground(Circle())
+                        .accessibilityLabel("Finish drawing")
+                        .padding(.leading, 20)
+                        .padding(.bottom, max(0, 20 - bottomSafeInset))
+                    }
             } else {
-                idleTools
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, max(0, 28 - bottomSafeInset))
+                Text(openedAt.formatted(date: .long, time: .shortened))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(white: 0.56))
+                    .padding(.top, 9)
+
+                IncomingNoteTextView(
+                    text: editableText, editor: editor,
+                    onDoubleTap: onDoubleTap
+                )
+                .padding(.horizontal, 28)
+                .padding(.top, 5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if editor.isEditing {
+                    editingTools
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 10)
+                } else {
+                    if let drawing = peek?.drawing {
+                        Button(action: beginDrawing) {
+                            NoteDrawingView(drawing: drawing)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Edit drawing")
+                        .padding(.bottom, 12)
+                    }
+                    idleTools
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, max(0, 28 - bottomSafeInset))
+                }
             }
         }
         .tint(IncomingTheme.notesYellow)
@@ -172,6 +212,9 @@ struct IncomingNotesView: View {
                 Text("Note").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Menu("Tools") {
+                    if let peek {
+                        Button(peek.sharing ? "Stop Sharing" : "Share with Performer", action: toggleSharing)
+                    }
                     if let usesNoteAsCallerName {
                         Toggle("Use note as caller name", isOn: usesNoteAsCallerName)
                             .accessibilityIdentifier("notes.useNoteAsCallerName")
@@ -234,7 +277,9 @@ struct IncomingNotesView: View {
     private var notesTopBar: some View {
         HStack(spacing: 12) {
             Button {
-                if let onBack { onBack() } else { editor.textView?.resignFirstResponder() }
+                if isDrawing { finishEditing() }
+                else if let onBack { onBack() }
+                else { editor.textView?.resignFirstResponder() }
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 22, weight: .semibold))
@@ -248,13 +293,32 @@ struct IncomingNotesView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 0) {
-                accessory("square.and.arrow.up", label: "Share", id: "notes.share", width: 51, height: 44)
-                    .foregroundStyle(Color(white: 0.33))
-                accessory("ellipsis", label: "Note options", id: "notes.more", width: 50, height: 44)
+                if isDrawing, let peek {
+                    accessory("arrow.uturn.backward", label: "Undo stroke", id: "notes.undoStroke",
+                              width: 51, height: 44, action: undoStroke)
+                        .disabled(peek.drawing == nil)
+                        .opacity(peek.drawing == nil ? 0.33 : 1)
+                    Menu {
+                        Button(peek.sharing ? "Stop Sharing" : "Share with Performer", action: toggleSharing)
+                        Button("Clear Drawing", role: .destructive) { peek.drawing = nil }
+                            .disabled(peek.drawing == nil)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 22))
+                            .frame(width: 50, height: 44)
+                            .foregroundStyle(peek.sharing ? IncomingTheme.notesYellow : .white)
+                    }
+                    .accessibilityLabel("Drawing options")
+                } else {
+                    accessory("square.and.arrow.up", label: peek?.sharing == true ? "Stop sharing" : "Share",
+                              id: "notes.share", width: 51, height: 44, action: toggleSharing)
+                        .foregroundStyle(shareColor)
+                    accessory("ellipsis", label: "Note options", id: "notes.more", width: 50, height: 44)
+                }
             }
             .noteControlBackground(Capsule())
 
-            if editor.isEditing {
+            if editor.isEditing || isDrawing {
                 Button(action: finishEditing) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 23, weight: .semibold))
@@ -269,7 +333,34 @@ struct IncomingNotesView: View {
         }
     }
 
+    private var shareColor: Color {
+        guard let peek else { return Color(white: 0.33) }
+        return peek.sharing ? IncomingTheme.notesYellow : .white
+    }
+
+    private func toggleSharing() {
+        guard let peek else { return }
+        if peek.sharing { peek.sharing = false }
+        else { asksToShare = true }
+    }
+
+    private func beginDrawing() {
+        guard peek != nil else { return }
+        editor.textView?.resignFirstResponder()
+        isDrawing = true
+    }
+
+    private func undoStroke() {
+        guard let peek, var drawing = peek.drawing, !drawing.strokes.isEmpty else { return }
+        drawing.strokes.removeLast()
+        peek.drawing = drawing.strokes.isEmpty ? nil : drawing
+    }
+
     private func finishEditing() {
+        if isDrawing {
+            isDrawing = false
+            return
+        }
         onSave?(noteText)
         editor.textView?.resignFirstResponder()
     }
@@ -279,7 +370,7 @@ struct IncomingNotesView: View {
             HStack(spacing: 0) {
                 checklistControl(width: 56)
                 accessory("paperclip", label: "Attachment", id: "notes.attachment", width: 56)
-                accessory("pencil.tip.crop.circle", label: "Markup", id: "notes.markup", width: 56)
+                accessory("pencil.tip.crop.circle", label: "Markup", id: "notes.markup", width: 56, action: beginDrawing)
             }
             .noteControlBackground(Capsule())
 
@@ -307,7 +398,7 @@ struct IncomingNotesView: View {
                     checklistControl(width: 44)
                     accessory("tablecells", label: "Table", id: "notes.table")
                     accessory("paperclip", label: "Attachment", id: "notes.attachment")
-                    accessory("pencil.tip.crop.circle", label: "Markup", id: "notes.markup")
+                    accessory("pencil.tip.crop.circle", label: "Markup", id: "notes.markup", action: beginDrawing)
                     accessory("bold", label: "Bold", id: "notes.bold")
                 }
                 .padding(.horizontal, 7)
@@ -361,8 +452,9 @@ struct IncomingNotesView: View {
     }
 
     private func accessory(_ symbol: String, label: String, id: String,
-                           width: CGFloat = 44, height: CGFloat = 48) -> some View {
-        Button(action: {}) {
+                           width: CGFloat = 44, height: CGFloat = 48,
+                           action: @escaping () -> Void = {}) -> some View {
+        Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 22))
                 .frame(width: width, height: height)
@@ -370,6 +462,94 @@ struct IncomingNotesView: View {
         }
         .accessibilityLabel(Text(label))
         .accessibilityIdentifier(id)
+    }
+}
+
+/// The clip and the performer's peek fit the same normalized canvas to their displays.
+struct NoteDrawingView: View {
+    let drawing: NoteDrawing
+
+    var body: some View {
+        Canvas { context, size in
+            let style = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+            for stroke in drawing.strokes where !stroke.isEmpty {
+                var path = Path()
+                for (index, point) in stroke.enumerated() where point.count == 2 {
+                    let location = CGPoint(x: CGFloat(point[0]) * size.width / 1000,
+                                           y: CGFloat(point[1]) * size.height / 1000)
+                    if stroke.count == 1 {
+                        let dot = CGRect(x: location.x - 1, y: location.y - 1, width: 2, height: 2)
+                        context.fill(Path(ellipseIn: dot), with: .color(.white))
+                    } else if index == 0 {
+                        path.move(to: location)
+                    } else {
+                        path.addLine(to: location)
+                    }
+                }
+                context.stroke(path, with: .color(.white), style: style)
+            }
+        }
+        .aspectRatio(CGFloat(drawing.aspectRatio), contentMode: .fit)
+        .background(Color.black)
+        .accessibilityLabel("Drawing")
+    }
+}
+
+private struct NoteDrawingPad: View {
+    @Binding var drawing: NoteDrawing?
+    @State private var stroke: [[Int]] = []
+    @GestureState private var dragging = false
+    @State private var atLimit = false
+
+    var body: some View {
+        GeometryReader { space in
+            let ratio = min(10, max(0.1, Double(space.size.width / max(1, space.size.height))))
+            let page = drawing ?? NoteDrawing(aspectRatio: ratio, strokes: [])
+            let remaining = 4096 - page.strokes.reduce(0) { $0 + $1.count }
+            GeometryReader { canvas in
+                NoteDrawingView(drawing: NoteDrawing(
+                    aspectRatio: page.aspectRatio,
+                    strokes: page.strokes + [stroke]
+                ))
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .updating($dragging) { _, active, _ in active = true }
+                    .onChanged { drag in
+                        guard page.strokes.count < 128, stroke.count < remaining else { return }
+                        let point = [
+                            normalized(drag.location.x, extent: canvas.size.width),
+                            normalized(drag.location.y, extent: canvas.size.height)
+                        ]
+                        if stroke.last != point { stroke.append(point) }
+                    }
+                    .onEnded { _ in
+                        guard !stroke.isEmpty else {
+                            atLimit = true
+                            return
+                        }
+                        // Transmit one completed stroke at a time, never a partial drag.
+                        var updated = page
+                        updated.strokes.append(stroke)
+                        drawing = updated
+                        stroke.removeAll()
+                    }
+                )
+            }
+            .aspectRatio(CGFloat(page.aspectRatio), contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onChange(of: dragging) { _, active in
+            if !active { stroke.removeAll() }
+        }
+        .alert("Drawing full", isPresented: $atLimit) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Undo a stroke or clear the drawing to continue.")
+        }
+    }
+
+    private func normalized(_ value: CGFloat, extent: CGFloat) -> Int {
+        Int((min(1, max(0, value / max(1, extent))) * 1000).rounded())
     }
 }
 

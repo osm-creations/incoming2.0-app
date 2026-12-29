@@ -1,4 +1,6 @@
+import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 // The full app can receive the same tag while a previous spectator screen is still visible.
 struct IncomingInvocationView<Idle: View>: View {
@@ -80,6 +82,12 @@ struct ClipRootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.black)
 
+            case .chooseBackdrop(_, let session):
+                ScreenshotPrompt(onMenu: onMenu) { image in
+                    coordinator.chooseBackdrop(image, session: session)
+                }
+                .id(session.id)
+
             case .notes(let text, let session):
                 NotesReplicaView(
                     initialText: text,
@@ -101,6 +109,7 @@ struct ClipRootView: View {
             case .black(let text, let session):
                 BlackPerformanceView(
                     delaySeconds: coordinator.revealDelaySeconds,
+                    screenshot: coordinator.screenshot,
                     onReveal: { coordinator.reveal(text: text, session: session) },
                     onReturnToNote: { coordinator.returnToNote(text: text, session: session) }
                 )
@@ -113,7 +122,7 @@ struct ClipRootView: View {
                         coordinator.finishCall(text: text, session: session)
                     }
                 } else {
-                    SimulatedCallView(caller: caller, session: session) {
+                    SimulatedCallView(caller: caller, session: session, screenshot: coordinator.screenshot) {
                         coordinator.finishCall(text: text, session: session)
                     }
                 }
@@ -137,12 +146,101 @@ struct ClipRootView: View {
         case .effect(let invocation): return invocation.effect.rawValue
         case .awaitingInvocation: return "waiting"
         case .loading: return "loading"
+        case .chooseBackdrop: return "backdrop"
         case .notes: return "notes"
         case .black: return "black"
         case .call: return "call"
         case .expired: return "expired"
         case .error: return "error"
         }
+    }
+}
+
+private struct ScreenshotPrompt: View {
+    let onMenu: (() -> Void)?
+    let onChoice: (CGImage?) -> Void
+    @State private var loading: Progress?
+    @State private var failed = false
+
+    var body: some View {
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(spacing: 18) {
+                    Image(systemName: "photo")
+                        .font(.largeTitle)
+                        .foregroundStyle(IncomingTheme.accent)
+                        .accessibilityHidden(true)
+                    Text("Paste a Screenshot")
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Copy a screenshot, then tap Paste. It appears before the call and blurs when the phone rings. It stays on this device for this session.")
+                        .foregroundStyle(.secondary)
+                    if failed {
+                        Text("Couldn’t read the image. Copy another screenshot or tap Skip.")
+                            .foregroundStyle(.red)
+                    }
+                    if loading != nil {
+                        ProgressView("Preparing screenshot…")
+                    } else {
+                        PasteButton(supportedContentTypes: [.png, .jpeg, .heic, .image], payloadAction: paste)
+                            .controlSize(.large)
+                    }
+                    Button("Skip") { onChoice(nil) }
+                        .frame(minHeight: 44)
+                    if let onMenu { Button("Back to Menu", action: onMenu) }
+                }
+                .multilineTextAlignment(.center)
+                .padding(24)
+                .frame(maxWidth: 420)
+                .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .onDisappear { loading?.cancel() }
+    }
+
+    private func paste(_ providers: [NSItemProvider]) {
+        guard let provider = providers.first,
+              let type = provider.registeredContentTypes.first(where: { $0.conforms(to: .image) }) else {
+            failed = true
+            return
+        }
+        failed = false
+        loading = provider.loadDataRepresentation(for: type) { data, _ in
+            let image = data.flatMap { Self.thumbnail($0) }
+            Task { @MainActor in
+                loading = nil
+                if let image { onChoice(image) } else { failed = true }
+            }
+        }
+    }
+
+    // Decode a screen-sized image directly so a large photo never needs a full bitmap.
+    private nonisolated static func thumbnail(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 3000
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+}
+
+struct CallScreenshotView: View {
+    let image: CGImage
+
+    var body: some View {
+        Color.black
+            .overlay {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipped()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 

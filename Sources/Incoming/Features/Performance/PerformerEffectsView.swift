@@ -1,23 +1,9 @@
 import SwiftUI
 import UIKit
 
-enum PerformerEffect: String, CaseIterable, Identifiable {
-    case calculator, notes
-
-    var id: Self { self }
-    var title: String { self == .calculator ? "Calculator" : "Notes Peek" }
-    var symbol: String { self == .calculator ? "plus.forwardslash.minus" : "note.text" }
-    var path: String {
-        let path = "/api/v1/effects/" + rawValue
-        return self == .calculator ? path + "?calculatorVersion=2" : path
-    }
-}
-
-private struct PerformerEffectData: Decodable, Sendable {
+private struct CalculatorSettings: Decodable, Sendable {
     let forceValue: String?
     let operandCount: Int?
-    let operands: [String]
-    let note: String
 }
 
 private struct CalculatorSettingsRequest: Encodable {
@@ -25,15 +11,16 @@ private struct CalculatorSettingsRequest: Encodable {
     let operandCount: Int?
 }
 
-struct PerformerEffectsView: View {
-    let effect: PerformerEffect
+struct CalculatorSettingsCard: View {
     @EnvironmentObject private var session: AppSession
-    @State private var settings: PerformerEffectData?
+    @State private var settings: CalculatorSettings?
     @State private var forceValue = ""
     @State private var operandCount = 3
     @State private var isBusy = false
     @State private var errorMessage: String?
-    @State private var showingPeek = false
+    @State private var saved = false
+
+    private let path = "/api/v1/effects/calculator?calculatorVersion=2"
 
     private var normalizedForce: String {
         forceValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -46,132 +33,131 @@ struct PerformerEffectsView: View {
     }
 
     var body: some View {
-        Form {
-            if let settings {
-                if effect == .calculator {
-                    Section {
+        IncomingCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Calculator", systemImage: "plus.forwardslash.minus")
+                    .font(.headline)
+                if let settings {
+                    LabeledContent("Number of entries") {
                         Picker("Number of entries", selection: $operandCount) {
                             ForEach(1...99, id: \.self) { count in
                                 Text("\(count)").tag(count)
                             }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
                         .disabled(settings.operandCount == nil)
                         .accessibilityIdentifier("calculator.operandCount")
-                        LabeledContent("Force value") {
-                            TextField("Required", text: $forceValue)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.numbersAndPunctuation)
-                                .autocorrectionDisabled()
-                                .accessibilityLabel("Force value")
-                                .accessibilityIdentifier("calculator.forceValue")
-                        }
-                        Button("Save Calculator Settings") { Task { await saveCalculator() } }
-                            .disabled(!validForce)
-                    } header: {
-                        Text("Calculator result")
-                    } footer: {
-                        Text("Save before choosing Calculator in the App Clip. Mix +, −, × and ÷ freely. Pressing = at exactly the selected count sends the entries and shows the force value. Earlier totals don’t count as entries.")
                     }
-                }
-                Section {
-                    Button {
-                        Task {
-                            if effect == .calculator &&
-                                (normalizedForce != settings.forceValue || operandCount != (settings.operandCount ?? 3)) {
-                                guard await saveCalculator() else { return }
-                            }
-                            showingPeek = true
-                        }
-                    } label: {
-                        Label("Show Black Screen", systemImage: "rectangle.fill")
+                    TextField("Force value", text: $forceValue)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.numbersAndPunctuation)
+                        .autocorrectionDisabled()
+                        .accessibilityLabel("Force value")
+                        .accessibilityIdentifier("calculator.forceValue")
+
+                    Text("Press = after this many entries to show the force value and share the numbers with Peek. Earlier totals don’t count as entries.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    Button(isBusy ? "Saving…" : "Save Calculator Settings") {
+                        Task { await update(save: true) }
                     }
-                    .disabled(effect == .calculator && !validForce)
-                } footer: {
-                    Text("Press and hold the black screen to peek. Lift your finger to hide the entry. Swipe down with two fingers to return.")
+                    .buttonStyle(IncomingButtonStyle(prominent: true))
+                    .disabled(!validForce)
+                    if saved {
+                        Text("Calculator settings saved.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else if isBusy {
+                    ProgressView()
+                } else if errorMessage != nil {
+                    Button("Retry") { Task { await update(save: false) } }
                 }
-            } else if !isBusy && errorMessage != nil {
-                Button("Retry") { Task { await load() } }
-            } else {
-                ProgressView()
+                if let errorMessage {
+                    Text(errorMessage).foregroundStyle(.red)
+                }
             }
-            if let errorMessage {
-                Text(errorMessage).foregroundStyle(.red)
-            }
-        }
-        .disabled(isBusy)
-        .navigationTitle(effect.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showingPeek) {
-            PerformerPeekView(effect: effect)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .disabled(isBusy)
+            .onChange(of: forceValue) { _, _ in saved = false }
+            .onChange(of: operandCount) { _, _ in saved = false }
         }
         .task {
-            if settings == nil { await load() }
+            if settings == nil { await update(save: false) }
         }
     }
 
-    private func load() async {
+    private func update(save: Bool) async {
         guard !isBusy else { return }
         isBusy = true
         errorMessage = nil
+        saved = false
         defer { isBusy = false }
         do {
-            let response: PerformerEffectData = try await session.authenticated(effect.path)
+            let response: CalculatorSettings
+            if save {
+                guard validForce, let settings else { return }
+                let request = CalculatorSettingsRequest(
+                    forceValue: normalizedForce,
+                    operandCount: settings.operandCount == nil ? nil : operandCount
+                )
+                response = try await session.authenticated(path, method: "PATCH", body: AnyEncodable(request))
+                saved = true
+            } else {
+                response = try await session.authenticated(path)
+                forceValue = response.forceValue ?? ""
+                operandCount = response.operandCount ?? 3
+            }
             settings = response
-            forceValue = response.forceValue ?? ""
-            operandCount = response.operandCount ?? 3
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
-        }
-    }
-
-    @discardableResult
-    private func saveCalculator() async -> Bool {
-        guard validForce, !isBusy else { return false }
-        isBusy = true
-        errorMessage = nil
-        defer { isBusy = false }
-        do {
-            // Older servers accept only forceValue and always use three entries.
-            let request = CalculatorSettingsRequest(
-                forceValue: normalizedForce,
-                operandCount: settings?.operandCount == nil ? nil : operandCount
-            )
-            let response: PerformerEffectData = try await session.authenticated(
-                effect.path, method: "PATCH", body: AnyEncodable(request)
-            )
-            settings = response
-            forceValue = response.forceValue ?? ""
-            operandCount = response.operandCount ?? 3
-            return true
-        } catch {
-            if !Task.isCancelled { errorMessage = error.localizedDescription }
-            return false
         }
     }
 }
 
-private struct PerformerPeekView: View {
-    let effect: PerformerEffect
+private struct PeekData: Decodable, Sendable {
+    let operands: [String]
+    let note: String
+    let drawing: NoteDrawing?
+}
+
+struct PerformerPeekView: View {
     @EnvironmentObject private var session: AppSession
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var isHolding = false
     @State private var text = ""
+    @State private var drawing: NoteDrawing?
 
     private func setHolding(_ holding: Bool) {
         isHolding = holding && scenePhase == .active
-        if !isHolding { text = "" }
+        if !isHolding {
+            text = ""
+            drawing = nil
+        }
     }
 
     var body: some View {
-        PeekSurface(
-            text: isHolding ? text : "",
-            onHoldChanged: setHolding,
-            onDismiss: {
-                setHolding(false)
-                dismiss()
+        GeometryReader { frame in
+            let drawingHeight = drawing == nil ? 0 : frame.size.height * (text.isEmpty ? 1 : 0.6)
+            PeekSurface(
+                text: isHolding ? text : "",
+                drawingHeight: drawingHeight,
+                onHoldChanged: setHolding,
+                onDismiss: {
+                    setHolding(false)
+                    dismiss()
+                }
+            )
+            .overlay(alignment: .bottom) {
+                if isHolding, let drawing {
+                    NoteDrawingView(drawing: drawing)
+                        .frame(width: frame.size.width, height: drawingHeight)
+                        .background(Color.black)
+                        .allowsHitTesting(false)
+                }
             }
-        )
+        }
         .background(Color.black.ignoresSafeArea())
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -182,12 +168,14 @@ private struct PerformerPeekView: View {
         .task(id: isHolding) {
             while isHolding && !Task.isCancelled {
                 do {
-                    let data: PerformerEffectData = try await session.authenticated(effect.path)
+                    let data: PeekData = try await session.authenticated("/api/v1/effects/peek")
                     guard isHolding, !Task.isCancelled else { return }
-                    text = effect == .calculator ? data.operands.joined(separator: "\n") : data.note
+                    text = data.operands.isEmpty ? data.note : data.operands.joined(separator: "\n")
+                    drawing = data.drawing
                 } catch {
                     guard isHolding, !Task.isCancelled else { return }
                     text = error.localizedDescription
+                    drawing = nil
                 }
                 do { try await Task.sleep(for: .seconds(2)) }
                 catch { return }
@@ -198,6 +186,7 @@ private struct PerformerPeekView: View {
 
 private struct PeekSurface: UIViewRepresentable {
     let text: String
+    let drawingHeight: CGFloat
     let onHoldChanged: (Bool) -> Void
     let onDismiss: () -> Void
 
@@ -235,7 +224,11 @@ private struct PeekSurface: UIViewRepresentable {
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.surface = self
         if view.text != text { view.text = text }
-        view.accessibilityLabel = text.isEmpty ? "Black screen" : text
+        if view.contentInset.bottom != drawingHeight {
+            view.contentInset.bottom = drawingHeight
+            view.verticalScrollIndicatorInsets.bottom = drawingHeight
+        }
+        view.accessibilityLabel = text.isEmpty ? (drawingHeight > 0 ? "Shared drawing" : "Black screen") : text
     }
 
     @MainActor
