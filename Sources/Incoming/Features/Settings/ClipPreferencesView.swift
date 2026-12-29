@@ -103,8 +103,8 @@ struct ClipPreferencesView: View {
                 .task { await perform(.load) }
         } else if let progress {
             ProgressView(progress)
-        } else if let errorMessage {
-            Text(errorMessage).foregroundStyle(.red)
+        } else if let message = errorMessage {
+            Text(message).foregroundStyle(.red)
             if preferences == nil {
                 Button("Retry") { errorMessage = nil }
             }
