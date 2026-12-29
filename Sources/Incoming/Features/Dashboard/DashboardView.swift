@@ -61,17 +61,19 @@ struct DashboardView: View {
             let row = typeSize >= .xxxLarge
                 ? AnyLayout(VStackLayout(spacing: 14))
                 : AnyLayout(HStackLayout(spacing: 14))
-            row {
-                ForEach(PerformerEffect.allCases) { effect in
-                    NavigationLink {
-                        PerformerEffectsView(effect: effect).id(effect)
-                    } label: {
-                        Label(effect.title, systemImage: effect.symbol)
+            if session.user?.usesPlainPresentation != true {
+                row {
+                    ForEach(PerformerEffect.allCases) { effect in
+                        NavigationLink {
+                            PerformerEffectsView(effect: effect).id(effect)
+                        } label: {
+                            Label(effect.title, systemImage: effect.symbol)
+                        }
+                        .accessibilityIdentifier("dashboard." + effect.rawValue)
                     }
-                    .accessibilityIdentifier("dashboard." + effect.rawValue)
                 }
+                .buttonStyle(IncomingButtonStyle(prominent: false))
             }
-            .buttonStyle(IncomingButtonStyle(prominent: false))
 
             row {
                 Button {

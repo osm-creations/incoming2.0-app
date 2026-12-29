@@ -4,6 +4,11 @@ import UniformTypeIdentifiers
 
 @MainActor
 struct ClipPreferencesView: View {
+    enum Placement {
+        case effects, callAudio
+    }
+
+    let section: Placement
     @EnvironmentObject private var session: AppSession
     @State private var preferences: ClipPreferences?
     @State private var selection: [ClipChoice] = []
@@ -15,67 +20,96 @@ struct ClipPreferencesView: View {
     private let path = "/api/v1/clip-preferences"
 
     var body: some View {
-        List {
-            if let preferences {
-                Section {
-                    ForEach(ClipChoice.allCases) { choice in
-                        Toggle(choice.title, isOn: binding(for: choice))
-                            .disabled(selection == [choice])
-                    }
-                    Button("Save Effects") {
-                        Task { await perform(.saveEffects) }
-                    }
-                    .disabled(selection.isEmpty || selection == preferences.effects)
-                } header: {
-                    Text("App Clip menu")
-                } footer: {
-                    Text("Keep at least one effect on. A single effect opens directly. With two or more, the App Clip shows a menu.")
-                }
+        Group {
+            switch section {
+            case .effects: effectSelection
+            case .callAudio: audioCard
+            }
+        }
+        .disabled(progress != nil)
+    }
 
-                Section {
+    private var effectSelection: some View {
+        Section {
+            if let preferences {
+                ForEach(ClipChoice.allCases) { choice in
+                    Toggle(choice.title, isOn: binding(for: choice))
+                        .disabled(selection == [choice])
+                }
+                Button("Save Effects") {
+                    Task { await perform(.saveEffects) }
+                }
+                .disabled(selection.isEmpty || selection == preferences.effects)
+            }
+            status
+        } header: {
+            Text("Effect Selection")
+        } footer: {
+            Text("Keep at least one effect on. One effect opens directly. Two or more appear in a menu.")
+        }
+    }
+
+    private var audioCard: some View {
+        IncomingCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Call Audio", systemImage: "waveform")
+                    .font(.headline)
+                Text("Choose an MP3, M4A, WAV or other supported audio file up to 10 seconds long.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let preferences {
                     if let duration = preferences.audioDurationMs {
                         LabeledContent("Duration") {
                             Text("\(Double(duration) / 1000, specifier: "%.2f") seconds")
                         }
                     }
-                    Button(preferences.audioDurationMs == nil ? "Upload Audio" : "Replace Audio") {
+                    Button {
                         pickingAudio = true
+                    } label: {
+                        Label(preferences.audioDurationMs == nil ? "Upload Audio" : "Replace Audio",
+                              systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(IncomingButtonStyle(prominent: false))
                     if preferences.audioDurationMs != nil {
                         Button("Remove Audio", role: .destructive) {
                             Task { await perform(.removeAudio) }
                         }
+                        .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                } header: {
-                    Text("Incoming call audio")
-                } footer: {
-                    Text("Choose one audio file up to 10 seconds long. When the call is answered, it plays through the earpiece. Tap Speaker to play it out loud.")
                 }
+                status
+                Text("Audio plays through the earpiece when you answer. Tap Speaker to play it out loud.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            if let progress {
-                ProgressView(progress)
-            } else if let errorMessage {
-                Text(errorMessage).foregroundStyle(.red)
-                if preferences == nil {
-                    Button("Retry") { Task { await perform(.load) } }
-                }
-            } else if let feedback {
-                Text(feedback).foregroundStyle(.secondary)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .disabled(progress != nil)
-        .scrollContentBackground(.hidden)
-        .background(IncomingTheme.background)
-        .navigationTitle("Effects & Call Audio")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { if preferences == nil { await perform(.load) } }
-        .fileImporter(isPresented: $pickingAudio, allowedContentTypes: [.audio]) { result in
+        .fileImporter(isPresented: $pickingAudio, allowedContentTypes: AnswerAudioFile.contentTypes) { result in
             switch result {
             case .success(let url):
                 Task { await perform(.upload(url)) }
             case .failure(let error):
+                feedback = nil
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if preferences == nil && errorMessage == nil {
+            ProgressView("Loading settings…")
+                .task { await perform(.load) }
+        } else if let progress {
+            ProgressView(progress)
+        } else if let errorMessage {
+            Text(errorMessage).foregroundStyle(.red)
+            if preferences == nil {
+                Button("Retry") { errorMessage = nil }
+            }
+        } else if let feedback {
+            Text(feedback).foregroundStyle(.secondary)
         }
     }
 
@@ -139,6 +173,10 @@ struct ClipPreferencesView: View {
 }
 
 private enum AnswerAudioFile {
+    // Include common extensions explicitly for providers that supply a specific file type.
+    static let contentTypes: [UTType] = [.audio, .mp3, .mpeg4Audio, .wav, .aiff] +
+        ["aac", "caf", "flac", "aifc", "amr", "ac3", "opus"].compactMap { UTType(filenameExtension: $0) }
+
     private static let sampleRate = 16_000
     private static let maxSeconds = 10
 
@@ -147,7 +185,7 @@ private enum AnswerAudioFile {
 
         var errorDescription: String? {
             switch self {
-            case .invalid: "Choose a playable mono or stereo audio file such as MP3, M4A or WAV."
+            case .invalid: "Choose an audio file that this iPhone can decode, such as MP3, M4A or WAV."
             case .tooLong: "Choose an audio file up to 10 seconds long."
             }
         }
@@ -157,9 +195,9 @@ private enum AnswerAudioFile {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
-        let file = try AVAudioFile(forReading: url)
+        guard let file = try? AVAudioFile(forReading: url) else { throw AudioError.invalid }
         let source = file.processingFormat
-        guard (1...2).contains(source.channelCount), (1...192_000).contains(source.sampleRate),
+        guard source.channelCount > 0, source.sampleRate.isFinite, source.sampleRate > 0,
               let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate),
                                          channels: 1, interleaved: false),
               let converter = AVAudioConverter(from: source, to: target),
@@ -167,11 +205,16 @@ private enum AnswerAudioFile {
               let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: 8192) else {
             throw AudioError.invalid
         }
-        let frameLimit = AVAudioFramePosition(source.sampleRate * Double(maxSeconds))
-        guard file.length <= frameLimit else { throw AudioError.tooLong }
         converter.downmix = source.channelCount > 1
 
-        // Bound both decoded and converted frames even when the source reports an incorrect length.
+        // MP3 and AAC can contain encoder padding at either end. Count the decoded
+        // frames, allow up to two compressed packets, and cap playback at 10 seconds.
+        let format = file.fileFormat.streamDescription.pointee
+        let padding = format.mFormatID == kAudioFormatLinearPCM
+            ? 0 : min(Double(format.mFramesPerPacket) * 2, source.sampleRate * 0.1)
+        let frameLimit = source.sampleRate * Double(maxSeconds) + padding
+        let byteLimit = sampleRate * maxSeconds * MemoryLayout<Int16>.size
+        var framesRead = 0
         var pcm = Data()
         var readError: Error?
         while true {
@@ -180,7 +223,8 @@ private enum AnswerAudioFile {
             let status = converter.convert(to: output, error: &conversionError) { requested, state in
                 do {
                     try file.read(into: input, frameCount: min(requested, input.frameCapacity))
-                    guard file.framePosition <= frameLimit else { throw AudioError.tooLong }
+                    framesRead += Int(input.frameLength)
+                    guard Double(framesRead) <= frameLimit else { throw AudioError.tooLong }
                     if input.frameLength > 0 {
                         state.pointee = .haveData
                         return input
@@ -194,11 +238,10 @@ private enum AnswerAudioFile {
             if let readError { throw readError }
             if let conversionError { throw conversionError }
             guard status != .error, let samples = output.int16ChannelData else { throw AudioError.invalid }
-            let byteCount = Int(output.frameLength) * 2
-            guard pcm.count + byteCount <= sampleRate * maxSeconds * 2 else { throw AudioError.tooLong }
+            let byteCount = min(Int(output.frameLength) * MemoryLayout<Int16>.size, byteLimit - pcm.count)
             pcm.append(contentsOf: UnsafeRawBufferPointer(start: samples[0], count: byteCount))
             if status == .endOfStream { break }
-            guard byteCount > 0 else { throw AudioError.invalid }
+            guard output.frameLength > 0 else { throw AudioError.invalid }
         }
         guard !pcm.isEmpty else { throw AudioError.invalid }
         return wav(pcm)

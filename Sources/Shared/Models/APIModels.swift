@@ -10,6 +10,7 @@ struct UserAccount: Codable, Identifiable {
     let email: String
     let role: String
     let status: String
+    let usesPlainPresentation: Bool?
 }
 
 struct LoginRequest: Encodable { let login: String; let password: String; let client = "ios" }

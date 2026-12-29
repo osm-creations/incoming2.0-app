@@ -8,16 +8,19 @@ struct SettingsView: View {
             Section("Account") {
                 LabeledContent("User ID", value: session.user?.publicUserId ?? "—")
                 LabeledContent("Email", value: session.user?.email ?? "—")
+                if session.user?.usesPlainPresentation == true {
+                    LabeledContent("App Clip", value: "Incoming only")
+                }
             }
 
             Section("App Clip") {
                 NavigationLink("App Clip Settings") {
                     PrimaryClipSettingsView()
                 }
-                NavigationLink("Effects & Call Audio") {
-                    ClipPreferencesView()
-                        .id(session.user?.id)
-                }
+            }
+
+            if session.user?.usesPlainPresentation != true {
+                ClipPreferencesView(section: .effects)
             }
 
             Section {

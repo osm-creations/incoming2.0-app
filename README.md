@@ -7,9 +7,11 @@ Open `Incoming2.xcworkspace` in Xcode. The shared schemes are `Incoming2` for th
 1. Sign in with your user ID or email and password. Your welcome email contains your user ID, a temporary password and a 7-day setup link. For a new one-hour reset link, choose **Forgot password?** on the login screen and enter your account email.
 2. Open **Settings → App Clip Settings**. Enter the force word or note, the caller name, and a reveal delay from 0 to 60 seconds. New accounts start at 5 seconds. Tap **Set & Save**. **Notes Input** on the dashboard lets you change the saved caller name independently.
 3. To use a live selection, open **Settings**, enter your **Inject User ID** and tap **Save**. Clear the ID and save to turn off Inject for the next App Clip session.
-4. In **Settings → Effects & Call Audio**, select one to three effects and tap **Save Effects**. The existing tag opens a single selection directly or shows a menu of the enabled effects.
-5. For a simulated call, use **Upload Audio** to choose a recording of up to 10 seconds from Files. You can replace or remove the recording here.
-6. Return to **App Clip Settings** and choose **Copy Link** or **Write NFC Tag**. New tags use a compact link for this performer. On an updated App Clip you can also open tags written by older versions.
+4. In **Settings → Effect Selection**, select one to three effects and tap **Save Effects**. The existing tag opens a single selection directly or shows a menu of the enabled effects.
+5. For a simulated call, open **Settings → App Clip Settings → Call Audio**. Choose an MP3, M4A, WAV or other audio file your iPhone can decode, up to 10 seconds. The app converts it to a mono WAV for playback before uploading. You can replace or remove it here.
+6. In the **App Clip Link** card, choose **Copy Link** or **Write NFC Tag**. New tags use a compact link for this performer. On an updated App Clip you can also open tags written by older versions.
+
+The plain account shows **Incoming only** in Settings. It opens the call note directly and uses a name reveal. Effect selection, call audio, Notes Peek and Calculator are available on the full account.
 
 ## Perform
 

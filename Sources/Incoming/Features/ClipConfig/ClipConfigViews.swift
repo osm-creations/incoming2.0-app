@@ -78,7 +78,7 @@ struct PrimaryClipSettingsView: View {
                                             .stroke(Color.white.opacity(0.10), lineWidth: 1)
                                     )
 
-                                Text("This text appears in the note when you choose Incoming in the App Clip.")
+                                Text("This text appears in the Incoming note.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
 
@@ -152,6 +152,10 @@ struct PrimaryClipSettingsView: View {
                                     .foregroundStyle(.secondary)
                                 Text(savedCallerName.isEmpty ? "Unknown" : savedCallerName)
                             }
+                        }
+
+                        if data.config.usesPlainPresentation != true && session.user?.usesPlainPresentation != true {
+                            ClipPreferencesView(section: .callAudio)
                         }
 
                         IncomingCard {
