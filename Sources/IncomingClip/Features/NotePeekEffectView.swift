@@ -5,31 +5,24 @@ struct NotePeekEffectView: View {
     let onMenu: (() -> Void)?
     let onTextChange: (String) -> Void
     @State private var text = ""
-    @State private var opened = false
+    @State private var sharing = false
 
     var body: some View {
-        if opened {
+        VStack(spacing: 0) {
             IncomingNotesView(
                 initialText: "",
                 externalText: Binding(get: { text }, set: update),
                 onBack: onMenu,
                 usesPlainPresentation: usesPlainPresentation
             )
-        } else {
-            VStack(spacing: 16) {
-                Image(systemName: "note.text")
-                    .font(.largeTitle)
-                    .foregroundStyle(IncomingTheme.accent)
-                    .accessibilityHidden(true)
-                Text("The performer can see your edits as you type.")
-                    .multilineTextAlignment(.center)
-                Button("Open Shared Note") { opened = true }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                if let onMenu { Button("Back to Menu", action: onMenu) }
-            }
-            .frame(maxWidth: 320)
-            .padding(24)
+            Toggle("Share edits with performer", isOn: $sharing)
+                .font(.subheadline)
+                .tint(IncomingTheme.accent)
+                .padding(.horizontal, 22)
+                .frame(minHeight: 44)
+                .onChange(of: sharing) { _, enabled in
+                    onTextChange(enabled ? text : "")
+                }
         }
     }
 
@@ -48,6 +41,6 @@ struct NotePeekEffectView: View {
         }
         guard value != text else { return }
         text = value
-        onTextChange(value)
+        if sharing { onTextChange(value) }
     }
 }

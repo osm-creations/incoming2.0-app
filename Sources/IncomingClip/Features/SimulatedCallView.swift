@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 struct SimulatedCallView: View {
     let caller: String
+    let session: ClipSession
     let onEnd: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -18,7 +19,6 @@ struct SimulatedCallView: View {
 
     @State private var phase: Phase = .ringing
     @State private var muted = false
-    @State private var speakerEnabled = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -71,28 +71,28 @@ struct SimulatedCallView: View {
         .foregroundStyle(.white)
         .statusBarHidden(false)
         .persistentSystemOverlays(.visible)
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active && self.phase == .ringing {
+        .onChange(of: scenePhase, initial: true) { _, scene in
+            if scene == .active && phase == .ringing {
                 effects.start()
-            } else {
+            } else if scene != .active {
                 effects.stop()
+                effects.endAnswer()
             }
         }
-        .onDisappear { effects.stop() }
-        .task(id: phase) {
+        .onDisappear {
+            effects.stop()
+            effects.endAnswer()
+        }
+        .task(id: phase == .ended) {
+            // Let the same request finish across the slide to answer. End cancels it.
+            guard phase == .ended else {
+                await effects.prefetchAnswerAudio(session: session)
+                return
+            }
             do {
-                switch phase {
-                case .ringing:
-                    break
-                case .connected:
-                    try await Task.sleep(for: .seconds(3))
-                    try Task.checkCancellation()
-                    phase = .ended
-                case .ended:
-                    try await Task.sleep(for: .milliseconds(1250))
-                    try Task.checkCancellation()
-                    onEnd()
-                }
+                try await Task.sleep(for: .milliseconds(1250))
+                try Task.checkCancellation()
+                onEnd()
             } catch { /* The call changed phase or left the screen. */ }
         }
     }
@@ -133,7 +133,7 @@ struct SimulatedCallView: View {
         return VStack(spacing: rowSpacing) {
             HStack(alignment: .top, spacing: 0) {
                 control("Speaker", "speaker.wave.2.fill",
-                            selected: speakerEnabled) { speakerEnabled.toggle() }
+                            selected: effects.speakerEnabled) { effects.toggleSpeaker() }
                 control("FaceTime", "video.fill")
                 control("Mute", "mic.slash.fill",
                             selected: muted) { muted.toggle() }
@@ -141,7 +141,7 @@ struct SimulatedCallView: View {
             HStack(alignment: .top, spacing: 0) {
                 control("More", "ellipsis")
                 control("End", "phone.down.fill",
-                            endsCall: true) { phase = .ended }
+                            endsCall: true) { effects.endAnswer() }
                 control("Keypad", "circle.grid.3x3.fill")
             }
         }
@@ -201,12 +201,13 @@ struct SimulatedCallView: View {
     }
 
     private func answer() {
-        guard phase == .ringing else { return }
+        guard phase == .ringing, scenePhase == .active else { return }
         effects.stop()
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.24)) {
             progress = 1
             phase = .connected(Date())
         }
+        effects.beginAnswer { phase = .ended }
     }
 }
 

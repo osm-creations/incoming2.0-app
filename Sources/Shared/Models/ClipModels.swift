@@ -1,5 +1,23 @@
 import Foundation
 
+enum ClipChoice: String, Codable, CaseIterable, Identifiable, Sendable {
+    case incoming, notes, calculator
+
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .incoming: "Incoming"
+        case .notes: "Notes"
+        case .calculator: "Calculator"
+        }
+    }
+}
+
+struct ClipPreferences: Decodable, Sendable {
+    let effects: [ClipChoice]
+    let audioDurationMs: Int?
+}
+
 enum RevealDelay {
     static let defaultSeconds = 5
     static let range = 0...60

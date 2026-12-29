@@ -113,7 +113,7 @@ struct ClipRootView: View {
                         coordinator.finishCall(text: text, session: session)
                     }
                 } else {
-                    SimulatedCallView(caller: caller) {
+                    SimulatedCallView(caller: caller, session: session) {
                         coordinator.finishCall(text: text, session: session)
                     }
                 }

@@ -14,6 +14,10 @@ struct SettingsView: View {
                 NavigationLink("App Clip Settings") {
                     PrimaryClipSettingsView()
                 }
+                NavigationLink("Effects & Call Audio") {
+                    ClipPreferencesView()
+                        .id(session.user?.id)
+                }
             }
 
             Section {

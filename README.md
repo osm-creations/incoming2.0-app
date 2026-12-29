@@ -7,15 +7,19 @@ Open `Incoming2.xcworkspace` in Xcode. The shared schemes are `Incoming2` for th
 1. Sign in with your user ID or email and password. Your welcome email contains your user ID, a temporary password and a 7-day setup link. For a new one-hour reset link, choose **Forgot password?** on the login screen and enter your account email.
 2. Open **Settings → App Clip Settings**. Enter the force word or note, the caller name, and a reveal delay from 0 to 60 seconds. New accounts start at 5 seconds. Tap **Set & Save**. **Notes Input** on the dashboard lets you change the saved caller name independently.
 3. To use a live selection, open **Settings**, enter your **Inject User ID** and tap **Save**. Clear the ID and save to turn off Inject for the next App Clip session.
-4. Return to **App Clip Settings** and choose **Copy Link** or **Write NFC Tag**. New tags use a compact link for this performer. On an updated App Clip you can also open tags written by older versions.
+4. In **Settings → Effects & Call Audio**, select one to three effects and tap **Save Effects**. The existing tag opens a single selection directly or shows a menu of the enabled effects.
+5. For a simulated call, use **Upload Audio** to choose a recording of up to 10 seconds from Files. You can replace or remove the recording here.
+6. Return to **App Clip Settings** and choose **Copy Link** or **Write NFC Tag**. New tags use a compact link for this performer. On an updated App Clip you can also open tags written by older versions.
 
 ## Perform
 
-The same tag opens a menu with **Incoming**, **Notes**, and **Calculator**. Choose **Incoming** to open the editable call note. Tap **Aa** while editing to use the first nonempty line of the note as the caller name. Further edits to that line carry through to the reveal. Tap **Aa** again to return to the previous name. In plain Notes, use **Tools → Use note as caller name**.
+**Notes** opens the editor directly. Turn on **Share edits with performer** to share the current text and subsequent changes. Switching it off clears the shared copy and keeps further edits on the device.
+
+**Incoming** opens the editable call note. Tap **Aa** while editing to use the first nonempty line of the note as the caller name. Further edits to that line carry through to the reveal. Tap **Aa** again to return to the previous name. In plain Notes, use **Tools → Use note as caller name**.
 
 With Inject enabled, press and hold the **checklist** icon next to **Aa** to preview the current Inject selection. The same checklist works with the keyboard closed. In plain Notes, choose **Tools → Inject** or tap **Get caller name**. If no Inject User ID is saved, **Tools → Inject** explains where to add it. **Use** selects the Inject name for this performance. **Close** preserves the current caller-name choice. These choices apply only to the active App Clip session.
 
-Double-tap inside the note to enter the black screen. Swipe down with two fingers to cancel and return to the same note. Each transition gives one vibration on supported iPhones. On the black screen, press Volume Up to start the saved countdown. Pressing Volume Up again restarts the full delay. Volume Down cancels the countdown and leaves the screen black, ready for another Volume Up. A delay of 0 reveals immediately on Volume Up. Slide to answer the simulated call, or tap the name in the plain presentation, to return to the note.
+Double-tap inside the note to enter the black screen. Swipe down with two fingers to cancel and return to the same note. Each transition gives one vibration on supported iPhones. On the black screen, press Volume Up to start the saved countdown. Pressing Volume Up again restarts the full delay. Volume Down cancels the countdown and leaves the screen black, ready for another Volume Up. A delay of 0 reveals immediately on Volume Up. Slide to answer the simulated call. The recording plays through the earpiece by default. Tap **Speaker** to switch to the loudspeaker. Playback ends when the recording finishes or you tap **End**. If audio is unavailable, the silent call ends after three seconds. In the plain presentation, tap the name to return to the note.
 
 Start with media volume near the middle so both buttons can change it. If already at maximum, press Volume Down before Volume Up. The buttons adjust the iPhone’s media volume, and iOS handles the standard volume indicator.
 

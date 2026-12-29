@@ -51,6 +51,7 @@
 		C4D08CFF197605142B615CF8 /* Sources/Shared/Models/APIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 655560F882BDDBE8C89E4A35 /* Sources/Shared/Models/APIModels.swift */; };
 		C5AA93BE83F33FD061AE1C7F /* Sources/Shared/Design/IncomingTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AC277989EC164695FDAAA7 /* Sources/Shared/Design/IncomingTheme.swift */; };
 		C670A2E73CB4400BF995458D /* Sources/IncomingClip/Features/ClipMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E210DC5986669B3E7608D674 /* Sources/IncomingClip/Features/ClipMenuView.swift */; };
+		69496B17D2954A45BF515611 /* Sources/Incoming/Features/Settings/ClipPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69496B17D2954A45BF515612 /* Sources/Incoming/Features/Settings/ClipPreferencesView.swift */; };
 		D0F461FAB691E6614A5E0675 /* Sources/Incoming/Features/Settings/SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE8DA45AE95AC463A167E57 /* Sources/Incoming/Features/Settings/SettingsView.swift */; };
 		DCC8D2BC052DE94566AFA4D1 /* Sources/IncomingClip/Features/BlackPerformanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76A4B0C6FB7CC3C9205A7958 /* Sources/IncomingClip/Features/BlackPerformanceView.swift */; };
 		F13A5A51744DCB405355AD5B /* Sources/IncomingClip/Features/ClipRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2E2A026D3BA27245F41FCA /* Sources/IncomingClip/Features/ClipRootView.swift */; };
@@ -117,6 +118,7 @@
 		E2AC277989EC164695FDAAA7 /* Sources/Shared/Design/IncomingTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Shared/Design/IncomingTheme.swift; sourceTree = "<group>"; };
 		E5693F796FBC41F8DDBEC09E /* Sources/IncomingClip/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Sources/IncomingClip/Info.plist; sourceTree = "<group>"; };
 		E822E79C18CDA1E9984FAB9E /* Sources/Shared/Models/PerformanceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Shared/Models/PerformanceModels.swift; sourceTree = "<group>"; };
+		69496B17D2954A45BF515612 /* Sources/Incoming/Features/Settings/ClipPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Incoming/Features/Settings/ClipPreferencesView.swift; sourceTree = "<group>"; };
 		ECE8DA45AE95AC463A167E57 /* Sources/Incoming/Features/Settings/SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Incoming/Features/Settings/SettingsView.swift; sourceTree = "<group>"; };
 		ECE9DF785D7B44C17E6FCCDB /* Sources/IncomingClip/App/ClipInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/IncomingClip/App/ClipInvocation.swift; sourceTree = "<group>"; };
 		EE4D8C352207063D06B91F09 /* IncomingClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IncomingClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -226,6 +228,7 @@
 				87F0BB90B2D07B6E36404783 /* Sources/Incoming/Features/ClipConfig/ClipConfigViews.swift */,
 				D321213D873387A4F9DC29E6 /* Sources/Incoming/Features/Dashboard/DashboardView.swift */,
 				C46873E3757D1E77061747EB /* Sources/Incoming/Features/Performance/InjectInputView.swift */,
+				69496B17D2954A45BF515612 /* Sources/Incoming/Features/Settings/ClipPreferencesView.swift */,
 				ECE8DA45AE95AC463A167E57 /* Sources/Incoming/Features/Settings/SettingsView.swift */,
 				967ECB1CBC3E1B19EF41D2AA /* Sources/Incoming/Services/KeychainStore.swift */,
 				6700FF07865B814A9A4365EF /* Sources/Incoming/Services/NFCWriterService.swift */,
@@ -359,6 +362,7 @@
 				3C427319EA452EB4B76554A8 /* Sources/Incoming/Features/ClipConfig/ClipConfigViews.swift in Sources */,
 				BD403F1642643DAA8B18D420 /* Sources/Incoming/Features/Dashboard/DashboardView.swift in Sources */,
 				38A3E6BB8F30ACF6820318EE /* Sources/Incoming/Features/Performance/InjectInputView.swift in Sources */,
+				69496B17D2954A45BF515611 /* Sources/Incoming/Features/Settings/ClipPreferencesView.swift in Sources */,
 				D0F461FAB691E6614A5E0675 /* Sources/Incoming/Features/Settings/SettingsView.swift in Sources */,
 				859E6BB823772D2BB413B4B5 /* Sources/Incoming/Services/KeychainStore.swift in Sources */,
 				4828EBA1F353C812C5054F58 /* Sources/Incoming/Services/NFCWriterService.swift in Sources */,
@@ -408,7 +412,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ClipNoteIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/IncomingClip/IncomingClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 32;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/IncomingClip/Info.plist;
@@ -448,7 +452,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = ClipNoteIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/IncomingClip/IncomingClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 32;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/IncomingClip/Info.plist;
@@ -472,7 +476,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Incoming/Incoming.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 32;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Incoming/Info.plist;
@@ -513,7 +517,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Sources/Incoming/Incoming.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 32;
 				DEVELOPMENT_TEAM = F34Q6U9QKH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Incoming/Info.plist;
